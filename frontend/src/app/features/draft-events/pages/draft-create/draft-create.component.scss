@@ -4,3 +4,13 @@
 .page-heading p { color:var(--cd-text-secondary); margin:0; }
 .page-heading { margin-block-end:clamp(1.4rem,3vw,2.5rem); }
 .save-status:not(:empty), .retry-panel { margin-block:1rem; }
+.draft-assist { border:1px solid var(--cd-border, #d3d8df); border-radius:0.75rem; margin-block-end:1rem; }
+.draft-assist summary { min-block-size:44px; padding:0.75rem 1rem; cursor:pointer; font-weight:650; }
+.assist-content { display:grid; gap:0.75rem; padding:0 1rem 1rem; }
+.assist-content textarea { inline-size:100%; box-sizing:border-box; padding:0.75rem; border:1px solid var(--cd-border, #8493a4); border-radius:0.5rem; font:inherit; color:inherit; background:transparent; }
+.assist-content p, .assist-preview h2, .assist-preview dl { margin:0; }
+.assist-content p:empty { display:none; }
+.assist-preview { border-block-start:1px solid var(--cd-border, #d3d8df); padding-block-start:0.75rem; overflow-wrap:anywhere; }
+.assist-preview dl { display:grid; grid-template-columns:minmax(5rem, auto) minmax(0, 1fr); gap:0.25rem 0.75rem; margin-block:0.75rem; }
+.assist-preview dt { font-weight:650; }
+.assist-preview dd { margin:0; }

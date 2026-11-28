@@ -3,6 +3,7 @@ using Carpediem.Modules.Events;
 using Carpediem.Modules.Identity;
 using Carpediem.Modules.Identity.Infrastructure;
 using Carpediem.Modules.Staffing;
+using Carpediem.Web.Copilot;
 using Carpediem.Web.Endpoints;
 using Carpediem.Web.Errors;
 using Carpediem.Web.Observability;
@@ -69,6 +70,18 @@ builder.Services.AddOpenApi(options =>
             operation.Security.Add(new OpenApiSecurityRequirement
             {
                 [new OpenApiSecuritySchemeReference("cookieAuth", context.Document, null)] = [],
+            });
+        }
+        if (operation.OperationId == "ProposeDraftWithCopilot")
+        {
+            operation.Parameters ??= [];
+            operation.Parameters.Add(new OpenApiParameter
+            {
+                Name = "X-XSRF-TOKEN",
+                In = ParameterLocation.Header,
+                Required = true,
+                Description = "Antiforgery request token paired with the session cookie.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String },
             });
         }
         if (string.Equals(operation.OperationId, "AppointChiefLeader", StringComparison.Ordinal))
@@ -419,6 +432,16 @@ builder.Services.AddCarpediemAuthorization();
 builder.Services.AddEventsModule();
 builder.Services.AddStaffingModule();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient("DraftOllama", (services, client) =>
+{
+    var configured = services.GetRequiredService<IConfiguration>()["DraftCopilot:Endpoint"] ?? "http://127.0.0.1:11434";
+    if (!Uri.TryCreate(configured, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttp ||
+        !System.Net.IPAddress.TryParse(endpoint.Host, out var address) || !System.Net.IPAddress.IsLoopback(address) ||
+        endpoint.UserInfo.Length != 0 || endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0)
+        throw new InvalidOperationException("Draft Copilot requires a loopback HTTP Ollama endpoint.");
+    client.BaseAddress = endpoint;
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
+builder.Services.AddSingleton<IDraftCandidateExtractor, OllamaDraftExtractor>();
 builder.Services.Configure<EventLifecycleWorkerOptions>(builder.Configuration.GetSection(EventLifecycleWorkerOptions.SectionName));
 if (!builder.Environment.IsEnvironment("Testing"))
 {
@@ -485,6 +508,7 @@ app.MapHealthChecks("/api/health", new Microsoft.AspNetCore.Diagnostics.HealthCh
 });
 app.MapSessionEndpoints();
 app.MapDraftEventsEndpoints();
+app.MapDraftCopilotEndpoints();
 app.MapChiefLeaderAppointmentEndpoints();
 app.MapChiefLeaderResponseEndpoints();
 app.MapEventAvailabilityEndpoints();

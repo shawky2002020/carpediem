@@ -46,3 +46,12 @@ Proxying API traffic through Vercel keeps the session cookie on one origin and a
 - The free plan has 256 MB RAM, limited traffic, and no always-running process; the first API request after idling may be slow.
 - The free tier only includes a `runasp.net` subdomain and a single database. A custom domain or additional site requires a paid plan.
 - HTTPS can be activated in the hosting control panel after the first successful upload.
+
+
+## Event Copilot release with assistance disabled
+
+Keep `DraftCopilot__Enabled` and `DraftCopilot__ProductionEnabled` unset or set to `false` in the MonsterASP application settings. The shipped configuration defaults both to `false`. The production API requires both to be true before it reports availability or contacts the model. Development uses the existing `DraftCopilot__Enabled` switch. The rollout stays disabled pending explicit owner approval, a qualified model and validation of hosting capacity.
+
+This release uses the existing draft tables and runs no database migration. It does not provision a provider. Preserve the production IIS configuration, database connection and Data Protection keys when publishing the API. Keep the previous frontend deployment and an API rollback package available.
+
+Verify `/api/health` on MonsterASP and through Vercel after deployment. Check that an authenticated Admin receives `enabled: false` from `GET /api/events/draft-copilot/availability` and HTTP 404 from a validly shaped proposal. Open Create Draft Event as an Admin and confirm the manual form is available with no AI entry point. The health and feature-availability checks require no production writes. If the API or manual workflow fails, restore the previous API package and Vercel deployment.

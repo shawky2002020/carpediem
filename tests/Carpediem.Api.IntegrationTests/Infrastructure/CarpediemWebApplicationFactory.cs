@@ -13,6 +13,7 @@ namespace Carpediem.Api.IntegrationTests.Infrastructure;
 
 public sealed class CarpediemWebApplicationFactory(string connectionString) : WebApplicationFactory<Program>
 {
+    public string EnvironmentName { get; init; } = "Testing";
     public IReadOnlyDictionary<string, string?>? AdditionalConfiguration { get; set; }
     public Guid? ActorUserId { get; set; }
     public string? ActorRole { get; set; }
@@ -25,7 +26,7 @@ public sealed class CarpediemWebApplicationFactory(string connectionString) : We
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(EnvironmentName);
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             var settings = new Dictionary<string, string?> { ["ConnectionStrings:Carpediem"] = connectionString };

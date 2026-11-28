@@ -38,7 +38,7 @@ const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionService);
   const headers: Record<string, string> = {
-    'X-Correlation-ID': globalThis.crypto.randomUUID(),
+    'X-Correlation-ID': request.headers.get('X-Correlation-ID') ?? globalThis.crypto.randomUUID(),
   };
   const token = session.antiforgeryToken();
   if (!safeMethods.has(request.method) && token) headers['X-XSRF-TOKEN'] = token;

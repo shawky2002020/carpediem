@@ -15,6 +15,23 @@ export interface DraftWrite {
 
 export interface DraftUpdate extends DraftWrite { version: string; }
 
+export interface DraftProposal {
+  status: 'ready' | 'needs_review' | 'unsupported';
+  title: string | null;
+  location: string | null;
+  start: CairoTimeInput | null;
+  end: CairoTimeInput | null;
+  notes: string | null;
+  resolvedDate: string | null;
+  clarifications: { field: string; code: string; message: string }[];
+  allowedOffsets: Record<string, string[]>;
+}
+
+export interface DraftProposalResponse {
+  correlationId: string;
+  proposal: DraftProposal;
+}
+
 export interface DraftEvent {
   id: string;
   title: string;
@@ -70,9 +87,21 @@ export class DraftEventsService {
     return this.http.get<DraftEvent>(`${this.baseUrl}/${id}`);
   }
 
-  createDraft(input: DraftWrite, key: string): Observable<DraftEvent> {
+  copilotAvailability(): Observable<{ enabled: boolean }> {
+    return this.http.get<{ enabled: boolean }>('/api/events/draft-copilot/availability');
+  }
+
+  proposeDraft(description: string): Observable<DraftProposalResponse> {
+    return this.http.post<DraftProposalResponse>('/api/events/draft-copilot/proposal', { description });
+  }
+
+  createDraft(input: DraftWrite, key: string, proposalId?: string): Observable<DraftEvent> {
+    let headers = new HttpHeaders({ 'Idempotency-Key': key });
+    if (proposalId) {
+      headers = headers.set('X-Draft-Proposal', proposalId).set('X-Correlation-ID', proposalId);
+    }
     return this.http.post<DraftEvent>(this.baseUrl, input, {
-      headers: new HttpHeaders({ 'Idempotency-Key': key }),
+      headers,
     });
   }
 

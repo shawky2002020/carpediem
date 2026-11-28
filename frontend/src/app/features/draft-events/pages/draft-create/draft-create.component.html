@@ -2,6 +2,48 @@
   <h1>Create Draft Event</h1>
   <p>Enter the event details. Only administrators can see this Draft.</p>
 </div>
+@if (copilotEnabled() && !uncertain()) {
+  <details class="draft-assist">
+    <summary>Draft with AI</summary>
+    <div class="assist-content">
+      <label for="draft-description">Describe the event</label>
+      <textarea id="draft-description" rows="4" maxlength="1500" dir="auto" aria-describedby="assist-hint"
+        [ngModel]="description" (ngModelChange)="changeDescription($event)" [disabled]="proposing()"></textarea>
+      <p id="assist-hint">Use Arabic or English. Include the title, location, day, and start and end times in Cairo.</p>
+      <button type="button" class="cd-btn cd-btn--secondary" [disabled]="proposing()" (click)="changeDescription(example)">Use an example</button>
+      <button type="button" class="cd-btn cd-btn--primary"
+        [disabled]="proposing() || saving() || !description.trim()" (click)="suggest()">
+        {{ proposalProblem() ? 'Retry suggestion' : 'Suggest draft details' }}
+      </button>
+      <p role="status" aria-live="polite">{{ proposing() ? 'Checking your description…' : '' }}</p>
+      @if (proposalProblem(); as message) { <p role="alert">{{ message }}</p> }
+      @if (proposal(); as response) {
+        <section class="assist-preview" aria-label="Suggested details">
+          <h2>Suggested details</h2>
+          @if (response.proposal.status !== 'unsupported') {
+            <dl>
+              <dt>Title</dt><dd dir="auto">{{ response.proposal.title ?? 'Needs confirmation' }}</dd>
+              <dt>Location</dt><dd dir="auto">{{ response.proposal.location ?? 'Needs confirmation' }}</dd>
+              <dt>Start (Cairo)</dt><dd>{{ response.proposal.start?.localDateTime ?? response.proposal.resolvedDate ?? 'Needs confirmation' }} {{ response.proposal.start?.offset }}</dd>
+              <dt>End (Cairo)</dt><dd>{{ response.proposal.end?.localDateTime ?? 'Needs confirmation' }} {{ response.proposal.end?.offset }}</dd>
+            </dl>
+          }
+          @if (response.proposal.clarifications.length) {
+            <ul>
+              @for (issue of response.proposal.clarifications; track $index) { <li>{{ issue.message }}</li> }
+            </ul>
+          }
+          @if (response.proposal.status !== 'unsupported') {
+            <button type="button" class="cd-btn cd-btn--secondary" [disabled]="saving()" (click)="review(response)">Use suggestions in form</button>
+          }
+        </section>
+      }
+    </div>
+  </details>
+}
+@if (applied()) {
+  <p class="cd-callout cd-callout--info" role="status">Review and edit the form below. The event is created only when you select Create Draft.</p>
+}
 <div class="save-status" aria-live="polite" role="status">
   @if (saving()) { Saving your Draft Event… }
   @else if (uncertain()) { The save outcome is uncertain. Retry to confirm this creation without making a duplicate. }

@@ -41,6 +41,7 @@ public static class ObservabilityConfiguration
                 .AddSource(EventRescheduleTelemetry.ActivitySourceName)
                 .AddSource(EventCompletionTelemetry.ActivitySourceName)
                 .AddSource(AttendanceTelemetry.ActivitySourceName)
+                .AddSource(DraftCopilotTelemetry.SourceName)
                 .AddAspNetCoreInstrumentation(options =>
             {
                 options.RecordException = true;

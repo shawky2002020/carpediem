@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Subject, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { DraftEventFormComponent } from '../../components/draft-event-form.component';
 import { DraftEvent, DraftWrite, DraftEventsService } from '../../data/draft-events.service';
 import { DraftCreateComponent } from './draft-create.component';
@@ -19,7 +19,7 @@ describe('DraftCreateComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DraftCreateComponent],
       providers: [
-        { provide: DraftEventsService, useValue: { createDraft } },
+        { provide: DraftEventsService, useValue: { createDraft, copilotAvailability: () => of({ enabled: false }) } },
         { provide: Router, useValue: { navigate } },
       ],
     }).compileComponents();
@@ -42,7 +42,7 @@ describe('DraftCreateComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DraftCreateComponent],
       providers: [
-        { provide: DraftEventsService, useValue: { createDraft } },
+        { provide: DraftEventsService, useValue: { createDraft, copilotAvailability: () => of({ enabled: false }) } },
         { provide: Router, useValue: { navigate: vi.fn() } },
       ],
     }).compileComponents();

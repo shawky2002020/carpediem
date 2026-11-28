@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleCh
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiProblem } from '../../../core/http/api.interceptor';
-import { DraftEvent, DraftWrite } from '../data/draft-events.service';
+import { DraftEvent, DraftProposal, DraftWrite } from '../data/draft-events.service';
 
 function requiredText(control: AbstractControl): ValidationErrors | null {
   return typeof control.value === 'string' && control.value.trim().length > 0
@@ -53,14 +53,17 @@ export class DraftEventFormComponent implements OnChanges {
 
   private submitted = false;
   private serverErrors: Record<string, string[]> = {};
+  private proposalOffsets: Record<string, string[]> = {};
 
   constructor() {
     this.form.controls.startLocal.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.form.controls.startOffset.setValue(null, { emitEvent: false });
+      delete this.proposalOffsets['start'];
       this.clearServerError('start');
     });
     this.form.controls.endLocal.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.form.controls.endOffset.setValue(null, { emitEvent: false });
+      delete this.proposalOffsets['end'];
       this.clearServerError('end');
     });
     this.form.controls.title.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clearServerError('title'));
@@ -109,7 +112,21 @@ export class DraftEventFormComponent implements OnChanges {
   }
 
   offsetsFor(field: 'start' | 'end'): string[] {
-    return this.serverProblem?.allowedOffsets?.[field] ?? [];
+    return this.proposalOffsets[field] ?? this.serverProblem?.allowedOffsets?.[field] ?? [];
+  }
+
+  applyProposal(proposal: DraftProposal): void {
+    this.proposalOffsets = { ...proposal.allowedOffsets };
+    this.form.patchValue({
+      ...(proposal.title === null ? {} : { title: proposal.title }),
+      ...(proposal.location === null ? {} : { location: proposal.location }),
+      ...(proposal.notes === null ? {} : { notes: proposal.notes }),
+      ...(proposal.start === null ? {} : { startLocal: proposal.start.localDateTime, startOffset: proposal.start.offset }),
+      ...(proposal.end === null ? {} : { endLocal: proposal.end.localDateTime, endOffset: proposal.end.offset }),
+    }, { emitEvent: false });
+    this.serverErrors = {};
+    this.form.markAsDirty();
+    this.form.markAllAsTouched();
   }
 
   submit(): void {
