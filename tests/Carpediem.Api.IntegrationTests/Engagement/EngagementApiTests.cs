@@ -63,6 +63,11 @@ public sealed class EngagementApiTests(SqlServerFixture sqlServer)
         Assert.Equal(HttpStatusCode.Created, chiefRating.StatusCode);
         var chiefIncidents = await harness.Client.GetFromJsonAsync<IncidentBody[]>($"/api/events/{eventId}/incidents");
         Assert.Equal(incidentId, Assert.Single(chiefIncidents!).Id);
+        var reviewPath = $"/api/admin/incidents/{incidentId}/review";
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await harness.Client.GetAsync("/api/admin/incidents")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await SendAsync(harness, HttpMethod.Post, reviewPath, new { note = "Chief review" }, chiefToken)).StatusCode);
 
         harness.Factory.ActorUserId = otherChiefId;
         harness.Factory.ActorRole = CarpediemRoles.ChiefLeader;
@@ -79,12 +84,22 @@ public sealed class EngagementApiTests(SqlServerFixture sqlServer)
         var adminIncidents = await harness.Client.GetFromJsonAsync<PagedResult<IncidentBody>>("/api/admin/incidents");
         Assert.Equal(incidentId, Assert.Single(adminIncidents!.Items).Id);
         var reviewed = await SendAsync(harness, HttpMethod.Post,
-            $"/api/admin/incidents/{incidentId}/review", new { note = "Followed up with transport" }, adminToken);
+            reviewPath, new { note = " Followed up with transport " }, adminToken);
         Assert.Equal(HttpStatusCode.OK, reviewed.StatusCode);
+        var review = (await reviewed.Content.ReadFromJsonAsync<ReviewBody>())!;
+        Assert.Equal(incidentId, review.Id);
+        Assert.Equal("Followed up with transport", review.ReviewNote);
+        var repeatedReview = await SendAsync(harness, HttpMethod.Post, reviewPath,
+            new { note = "Replacement note" }, adminToken);
+        Assert.Equal(HttpStatusCode.Conflict, repeatedReview.StatusCode);
+        Assert.Equal("incident_already_reviewed",
+            (await repeatedReview.Content.ReadFromJsonAsync<ProblemBody>())!.Code);
         await using var finalScope = harness.Factory.Services.CreateAsyncScope();
         var finalDb = finalScope.ServiceProvider.GetRequiredService<CarpediemDbContext>();
-        Assert.True((await finalDb.IncidentReports.SingleAsync(item => item.Id == incidentId)).ReviewedAt.HasValue);
-        Assert.True(await finalDb.AuditLogs.AnyAsync(item => item.ResourceId == incidentId && item.Action == "IncidentReviewed"));
+        var stored = await finalDb.IncidentReports.SingleAsync(item => item.Id == incidentId);
+        Assert.Equal(review.ReviewedAt, stored.ReviewedAt);
+        Assert.Equal(review.ReviewNote, stored.ReviewNote);
+        Assert.Equal(1, await finalDb.AuditLogs.CountAsync(item => item.ResourceId == incidentId && item.Action == "IncidentReviewed"));
     }
 
     private static async Task<string> TokenAsync(DraftApiTestHarness harness) =>
@@ -100,6 +115,8 @@ public sealed class EngagementApiTests(SqlServerFixture sqlServer)
 
     private sealed record TokenBody(string RequestToken);
     private sealed record IncidentBody(Guid Id);
+    private sealed record ReviewBody(Guid Id, DateTimeOffset ReviewedAt, string? ReviewNote);
+    private sealed record ProblemBody(string Code);
     private sealed record FeedbackBody(Guid Id);
     private sealed record PagedResult<T>(T[] Items, int Page, int PageSize, bool HasMore);
 }

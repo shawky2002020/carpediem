@@ -113,6 +113,8 @@ test.describe('V1 Slices 13 & 17-22 E2E Lifecycle', () => {
     await page.getByLabel('Review note (optional)').fill('Followed up with logistics supplier.');
     await page.getByRole('button', { name: 'Mark reviewed' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Incident marked reviewed.' })).toBeVisible();
+    await expect(page.getByText('Followed up with logistics supplier.', { exact: false }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(0);
     expect(state.incidentReviews).toBe(1);
   });
 });
@@ -355,7 +357,11 @@ async function mockRemainingSlicesApi(page: Page, options: MockSlicesOptions) {
     if (path === '/api/admin/incidents/92000000-0000-0000-0000-000000000001/review' && request.method() === 'POST') {
       incidentReviews += 1;
       incidentReviewed = true;
-      return json(route, 200, { id: '92000000-0000-0000-0000-000000000001' });
+      return json(route, 200, {
+        id: '92000000-0000-0000-0000-000000000001',
+        reviewedAt: '2026-10-22T12:30:00Z',
+        reviewNote: 'Followed up with logistics supplier.',
+      });
     }
 
     return route.fallback();
