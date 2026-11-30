@@ -92,6 +92,7 @@ test.describe('V1 Slices 13 & 17-22 E2E Lifecycle', () => {
     await page.locator(`#comment-${targetLeaderId}`).fill('Excellent coordination on site.');
     await page.getByRole('button', { name: 'Submit rating' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Rating submitted.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your submitted ratings' })).toBeVisible();
     expect(state.feedbackSubmissions).toBe(1);
 
     await page.goto(`/events/${targetEventId}/incidents`);
@@ -289,7 +290,13 @@ async function mockRemainingSlicesApi(page: Page, options: MockSlicesOptions) {
     if (path === `/api/events/${targetEventId}/feedback/leaders/${targetLeaderId}` && request.method() === 'POST') {
       feedbackSubmissions += 1;
       submittedRating = true;
-      return json(route, 201, { id: '91000000-0000-0000-0000-000000000001' });
+      return json(route, 201, {
+        id: '91000000-0000-0000-0000-000000000001',
+        kind: 'Leader',
+        leaderUserId: targetLeaderId,
+        rating: 5,
+        comment: 'Excellent coordination on site.',
+      });
     }
 
     if (path === '/api/admin/feedback' && request.method() === 'GET') {
