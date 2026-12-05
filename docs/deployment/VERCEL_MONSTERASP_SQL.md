@@ -28,6 +28,20 @@ Carpediem uses Vercel for the Angular SPA and MonsterASP.NET's free Windows host
 
 > Production deliberately does not seed local development identities. Create the initial administrator through the approved operational bootstrap process before opening the application to users.
 
+## Deploy API updates from GitHub main
+
+On the Free plan, Git deploy can pull and publish `main` manually. MonsterASP's built-in deploy-on-push setting requires Premium. From the repository root, use the local command to publish the latest commit on `origin/main` to the existing API site:
+
+```powershell
+python .\deploy\monsterasp.py
+```
+
+Use Python 3.11 or newer, Git, the SDK in `global.json`, and the site's main FTP login from **Deploy → FTP / SFTP access**. The script prompts for the login and password and requires explicit FTPS on port 21 with certificate validation. It builds from a clean checkout, backs up the files it replaces to `out/monsterasp/`, verifies the uploaded assembly and API readiness, and attempts to restore the prior files if the deployment fails. Keep one deployment path in use at a time, including manual publishes through the control panel.
+
+Use `--package-only` to prepare the ZIP without logging in. In the control panel, upload the ZIP outside `wwwroot`. Extract it into `wwwroot` with overwrite and application-pool restart enabled. Take a backup first. Both modes preserve the live `web.config` and `appsettings.Production.json` and leave database migrations to the existing migration process.
+
+Use `--commit <full-SHA>` only for an approved deployment that must run before its merge. If automatic rollback fails, use the backup path reported by the script to restore the replaced files in `wwwroot`. Then remove the deployment's `app_offline.htm`, verify `/api/health` is `Healthy`, and remove the lock under `private/` before deploying again.
+
 ## Route Vercel API traffic
 
 After MonsterASP.NET provides the API hostname, add this rewrite **before** the SPA fallback in `frontend/vercel.json`:
