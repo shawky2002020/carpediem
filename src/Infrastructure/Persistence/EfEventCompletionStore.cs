@@ -39,8 +39,10 @@ public sealed class EfEventCompletionStore(
                 var completed = await strategy.ExecuteAsync(async () =>
                 {
                     db.ChangeTracker.Clear();
+                    await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+                    await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
 
-                    var eventItem = await db.Events
+                    var eventItem = await db.Events.Include(e => e.ChiefLeaderAssignments)
                         .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken);
 
                     if (eventItem is null || eventItem.Status != EventStatus.Published || eventItem.EndDateTime > utcNow)
@@ -59,6 +61,7 @@ public sealed class EfEventCompletionStore(
 
                     db.AuditLogs.Add(audit);
                     await db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
                     return true;
                 });
 
@@ -89,6 +92,8 @@ public sealed class EfEventCompletionStore(
         return await strategy.ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
 
             var actorUser = await userManager.FindByIdAsync(actorUserId.ToString());
             if (actorUser is null || !actorUser.IsActive || !await userManager.IsInRoleAsync(actorUser, CarpediemRoles.Admin))
@@ -96,7 +101,7 @@ public sealed class EfEventCompletionStore(
                 throw new UnauthorizedAccessException("Only Platform Administrators can execute administrative event closeout.");
             }
 
-            var eventItem = await db.Events
+            var eventItem = await db.Events.Include(e => e.ChiefLeaderAssignments)
                 .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken)
                 ?? throw new KeyNotFoundException($"Event {eventId} was not found.");
 
@@ -142,6 +147,7 @@ public sealed class EfEventCompletionStore(
 
             db.AuditLogs.Add(audit);
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return new CompleteEventResult(
                 eventItem.Id,

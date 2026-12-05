@@ -123,7 +123,7 @@ describe('TeamSelectionComponent', () => {
       ...defaultMockDirectCandidates.candidates,
     ];
     for (const member of members) {
-      const link = fixture.nativeElement.querySelector(`a[aria-label="View history for ${member.userName}"]`);
+      const link = fixture.nativeElement.querySelector(`a[aria-label="View profile and history for ${member.userName}"]`);
       expect(link?.getAttribute('href')).toBe(`/events/${mockEventId}/leaders/${member.userId}/history`);
     }
 

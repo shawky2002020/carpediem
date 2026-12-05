@@ -20,6 +20,9 @@ public sealed class EventFeedbackConfiguration : IEntityTypeConfiguration<EventF
         builder.Property(x => x.Comment).HasMaxLength(500);
         builder.Property(x => x.SubmittedAt).HasColumnType("datetimeoffset");
         builder.HasIndex(x => new { x.EventId, x.RaterUserId, x.Kind, x.LeaderUserId }).IsUnique().HasFilter(null);
+        builder.HasIndex(x => new { x.EventId, x.LeaderUserId })
+            .IsUnique().HasFilter("[Kind] = 'Leader' AND [LeaderUserId] IS NOT NULL");
+        builder.HasIndex(x => new { x.LeaderUserId, x.SubmittedAt });
         builder.HasOne<Carpediem.Modules.Events.Domain.Events.Event>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<Carpediem.Modules.Identity.Domain.CarpediemUser>().WithMany().HasForeignKey(x => x.RaterUserId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<Carpediem.Modules.Identity.Domain.CarpediemUser>().WithMany().HasForeignKey(x => x.LeaderUserId).OnDelete(DeleteBehavior.NoAction);
@@ -42,6 +45,9 @@ public sealed class IncidentReportConfiguration : IEntityTypeConfiguration<Incid
         builder.Property(x => x.RowVersion).IsRowVersion();
         builder.HasIndex(x => new { x.EventId, x.ReportedAt });
         builder.HasIndex(x => x.ReviewedAt);
+        builder.HasIndex(x => new { x.SubjectLeaderUserId, x.ReviewedAt });
+        builder.HasOne<Carpediem.Modules.Identity.Domain.CarpediemUser>().WithMany()
+            .HasForeignKey(x => x.SubjectLeaderUserId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<Carpediem.Modules.Events.Domain.Events.Event>().WithMany().HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<Carpediem.Modules.Identity.Domain.CarpediemUser>().WithMany().HasForeignKey(x => x.ReporterUserId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<Carpediem.Modules.Identity.Domain.CarpediemUser>().WithMany().HasForeignKey(x => x.ReviewedByUserId).OnDelete(DeleteBehavior.NoAction);

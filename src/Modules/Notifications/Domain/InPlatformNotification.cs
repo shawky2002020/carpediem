@@ -3,7 +3,9 @@ namespace Carpediem.Modules.Notifications.Domain;
 public sealed class InPlatformNotification
 {
     public const string ChiefLeaderAppointmentType = "ChiefLeaderAppointment";
+    public const string ChiefLeaderHandoffAcceptedType = "ChiefLeaderHandoffAccepted";
     public const string ChiefLeaderDeclinedType = "ChiefLeaderDeclined";
+    public const string PersonalEventInvitationType = "PersonalEventInvitation";
     public const string EventPublishedType = "EventPublished";
     public const string VolunteerSelectedType = "VolunteerSelected";
     public const string DirectLeaderAssignedType = "DirectLeaderAssigned";
@@ -60,6 +62,14 @@ public sealed class InPlatformNotification
         return notification;
     }
 
+    public static InPlatformNotification ChiefLeaderHandoffAccepted(
+        Guid recipientUserId, Guid eventId, DateTimeOffset createdAt, string contextPayload)
+    {
+        var notification = ChiefLeaderAppointment(recipientUserId, eventId, createdAt, contextPayload);
+        notification.NotificationType = ChiefLeaderHandoffAcceptedType;
+        return notification;
+    }
+
     public static InPlatformNotification EventPublished(
         Guid recipientUserId,
         Guid eventId,
@@ -80,6 +90,14 @@ public sealed class InPlatformNotification
             CreatedAt = createdAt,
             ContextPayload = contextPayload,
         };
+    }
+
+    public static InPlatformNotification PersonalEventInvitation(
+        Guid recipientUserId, Guid eventId, DateTimeOffset createdAt, string payload)
+    {
+        var notification = EventPublished(recipientUserId, eventId, createdAt, payload);
+        notification.NotificationType = PersonalEventInvitationType;
+        return notification;
     }
 
     public static InPlatformNotification VolunteerSelected(

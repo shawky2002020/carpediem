@@ -66,7 +66,9 @@ export class ChiefLeaderResponseComponent implements OnInit {
             if (document.activeElement === document.body) this.receipt()?.nativeElement.focus();
           }, { injector: this.injector });
           this.success.set(action === 'accept'
-            ? 'Appointment accepted. This Event remains a Draft.'
+            ? (value.eventStatus === 'Published' || value.eventStatus === 'Completed'
+              ? 'Appointment accepted. You now lead this event.'
+              : 'Appointment accepted. This Event remains a Draft.')
             : 'Appointment declined. Operations Administrators have been alerted.');
         },
         error: error => {

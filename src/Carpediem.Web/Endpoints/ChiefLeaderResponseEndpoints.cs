@@ -170,10 +170,10 @@ public static class ChiefLeaderResponseEndpoints
         value.Id, value.EventId, value.EventTitle, value.StartDateTime.ToUniversalTime(),
         value.EndDateTime.ToUniversalTime(), value.Location, value.Status.ToString(),
         value.AppointedAt.ToUniversalTime(), value.AcceptedAt?.ToUniversalTime(),
-        value.DeclinedAt?.ToUniversalTime(), Convert.ToBase64String(value.Version));
+        value.DeclinedAt?.ToUniversalTime(), Convert.ToBase64String(value.Version), value.EventStatus);
 
     private sealed record ResponseView(Guid Id, Guid EventId, string EventTitle,
         DateTimeOffset StartDateTime, DateTimeOffset EndDateTime, string Location,
         string Status, DateTimeOffset AppointedAt, DateTimeOffset? AcceptedAt,
-        DateTimeOffset? DeclinedAt, string Version);
+        DateTimeOffset? DeclinedAt, string Version, string EventStatus);
 }

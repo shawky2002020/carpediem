@@ -1,5 +1,7 @@
-using Carpediem.Modules.Events.Domain.ChiefLeaderAssignments;
+using Carpediem.Infrastructure.Audit;
 using Carpediem.Modules.Events.Domain.Events;
+using Carpediem.Modules.Notifications.Domain;
+using Carpediem.Modules.Staffing.Domain.Availability;
 using Carpediem.Modules.Identity.Application;
 using Carpediem.Modules.Identity.Authorization;
 using Carpediem.Modules.Identity.Domain;
@@ -23,77 +25,50 @@ public sealed class EfLeaderHistoryStore(
             throw new UnauthorizedAccessException("A Leader account is required to view this profile.");
         }
 
-        return await BuildHistoryAsync(actor, cancellationToken);
+        return await BuildHistoryAsync(actor, ownProfile: true, includeIncidents: false, cancellationToken);
     }
 
     public async Task<LeaderHistoryResult?> GetLeaderAsync(
-        Guid actorUserId,
-        Guid leaderUserId,
-        Guid? eventId,
+        Guid actorUserId, Guid leaderUserId, Guid? eventId, CancellationToken cancellationToken = default)
+    {
+        var leader = await ResolveLeaderAsync(actorUserId, leaderUserId, eventId, cancellationToken);
+        return leader is null ? null : await BuildHistoryAsync(
+            leader, ownProfile: actorUserId == leaderUserId, includeIncidents: true, cancellationToken);
+    }
+
+    public async Task<LeaderPhotoResult?> GetPhotoAsync(Guid actorUserId, Guid leaderUserId, Guid? eventId,
         CancellationToken cancellationToken = default)
+    {
+        if (await ResolveLeaderAsync(actorUserId, leaderUserId, eventId, cancellationToken) is null) return null;
+        return await db.Set<ProfilePhoto>().AsNoTracking().Where(p => p.UserId == leaderUserId)
+            .Select(p => new LeaderPhotoResult(p.Content, p.MediaType)).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<CarpediemUser?> ResolveLeaderAsync(Guid actorUserId, Guid leaderUserId, Guid? eventId,
+        CancellationToken cancellationToken)
     {
         var actor = await userManager.FindByIdAsync(actorUserId.ToString());
         if (actor is null || !actor.IsActive)
-        {
             throw new UnauthorizedAccessException("An active account is required to view Leader history.");
-        }
 
-        var isAdmin = await userManager.IsInRoleAsync(actor, CarpediemRoles.Admin);
-        var currentCycleId = Guid.Empty;
-        if (!isAdmin)
+        if (!await userManager.IsInRoleAsync(actor, CarpediemRoles.Admin))
         {
-            if (!await userManager.IsInRoleAsync(actor, CarpediemRoles.ChiefLeader) || eventId is null)
-            {
+            if (eventId is null || !await userManager.IsInRoleAsync(actor, CarpediemRoles.ChiefLeader))
                 throw new UnauthorizedAccessException("An active Chief Leader event context is required.");
-            }
-
-            // Check event authority before looking up the requested person. A foreign Chief
-            // Leader receives the same response regardless of whether the person exists.
-            currentCycleId = await db.Events.AsNoTracking()
-                .Where(e => e.Id == eventId && e.Status == EventStatus.Published)
-                .Join(db.StaffingCycles.AsNoTracking().Where(c => c.IsCurrent),
-                    e => e.Id, c => c.EventId, (e, c) => c.Id)
-                .SingleOrDefaultAsync(cancellationToken);
-            var leadsEvent = currentCycleId != Guid.Empty && await db.ChiefLeaderAssignments.AsNoTracking()
-                .AnyAsync(a => a.EventId == eventId &&
-                    a.ChiefLeaderUserId == actorUserId &&
-                    a.Status == ChiefLeaderAssignmentStatus.Active, cancellationToken);
-            if (!leadsEvent)
-            {
+            var staffing = await EventStaffingAccess.GetChiefContextAsync(db, eventId.Value, actorUserId, cancellationToken);
+            if (staffing is null)
                 throw new UnauthorizedAccessException("An active Chief Leader event context is required.");
-            }
-
-            // Every active Leader is in the event's available, direct assignment, or
-            // roster pool. The active Chief Leader is excluded by same-event exclusivity.
-            var isActiveChiefTarget = await db.ChiefLeaderAssignments.AsNoTracking()
-                .AnyAsync(a => a.EventId == eventId &&
-                    a.ChiefLeaderUserId == leaderUserId &&
-                    a.Status == ChiefLeaderAssignmentStatus.Active, cancellationToken);
-            if (isActiveChiefTarget)
-            {
+            if (!await EventStaffingAccess.IsCandidateAsync(db, staffing.CycleId, actorUserId, leaderUserId,
+                    includeRoster: true, cancellationToken))
                 return null;
-            }
         }
 
         var leader = await userManager.FindByIdAsync(leaderUserId.ToString());
-        if (leader is null || !await userManager.IsInRoleAsync(leader, CarpediemRoles.Leader))
-        {
-            return null;
-        }
-
-        if (!isAdmin && !leader.IsActive && !await db.TeamAssignments.AsNoTracking()
-            .AnyAsync(a => a.StaffingCycleId == currentCycleId &&
-                a.UserId == leaderUserId && a.Status == TeamAssignmentStatus.Active, cancellationToken))
-        {
-            return null;
-        }
-
-        return await BuildHistoryAsync(leader, cancellationToken);
+        return leader is not null && await userManager.IsInRoleAsync(leader, CarpediemRoles.Leader) ? leader : null;
     }
 
     private async Task<LeaderHistoryResult> BuildHistoryAsync(
-        CarpediemUser leader,
-        CancellationToken cancellationToken)
+        CarpediemUser leader, bool ownProfile, bool includeIncidents, CancellationToken cancellationToken)
     {
         var assignments = await (
             from assignment in db.TeamAssignments.AsNoTracking()
@@ -113,6 +88,7 @@ public sealed class EfLeaderHistoryStore(
                 cycle.EffectiveEventDate,
                 cycle.IsCurrent,
                 assignment.Status,
+                EventStatus = eventItem.Status,
                 assignment.AssignedAt,
                 assignment.CancelledAt,
                 Outcome = outcome == null ? (Carpediem.Modules.Attendance.Domain.AttendanceOutcomeValue?)null : outcome.Outcome,
@@ -142,12 +118,57 @@ public sealed class EfLeaderHistoryStore(
             a.Outcome?.ToString(),
             selfCancelledSet.Contains(a.Id))).ToList();
 
-        return new LeaderHistoryResult(
-            leader.Id,
-            leader.UserName ?? "Unknown",
-            entries.Count(e => e.AttendanceOutcome == "Attended"),
-            entries.Count(e => e.AttendanceOutcome == "NoShow"),
-            selfCancelledSet.Count,
-            entries);
+        var countedAttendance = assignments.Where(a => a.IsCurrent && a.EventStatus != EventStatus.Cancelled &&
+            !selfCancelledSet.Contains(a.Id) && a.Status == TeamAssignmentStatus.Active).ToList();
+        var attended = countedAttendance.Count(a => a.Outcome == Carpediem.Modules.Attendance.Domain.AttendanceOutcomeValue.Attended);
+        var noShows = countedAttendance.Count(a => a.Outcome == Carpediem.Modules.Attendance.Domain.AttendanceOutcomeValue.NoShow);
+        var selected = await db.AuditLogs.AsNoTracking().Where(a => assignmentIds.Contains(a.ResourceId) &&
+                a.ResourceType == "TeamAssignment" && a.Action == "VolunteerSelected")
+            .Select(a => a.ResourceId).Distinct().CountAsync(cancellationToken);
+        var available = await db.AvailabilityResponses.AsNoTracking()
+            .CountAsync(a => a.UserId == leader.Id && a.Response == AvailabilityResponseType.Available, cancellationToken);
+        var announcements = await db.InPlatformNotifications.AsNoTracking()
+            .Where(a => a.RecipientUserId == leader.Id && a.EventId != null &&
+                a.NotificationType == InPlatformNotification.EventPublishedType)
+            .Select(a => a.EventId).Distinct().CountAsync(cancellationToken);
+        var invitations = await db.Set<PersonalEventInvitation>().AsNoTracking()
+            .CountAsync(a => a.RecipientUserId == leader.Id, cancellationToken);
+        var profile = await db.Set<LeaderProfile>().AsNoTracking()
+            .SingleOrDefaultAsync(p => p.UserId == leader.Id, cancellationToken);
+        var joinedAt = profile?.JoinedAt ?? await db.AuditLogs.AsNoTracking()
+            .Where(a => a.ResourceType == "User" && a.ResourceId == leader.Id && a.Action == AuditLog.AccountApproved)
+            .MinAsync(a => (DateTimeOffset?)a.OccurredAt, cancellationToken);
+        var roles = await userManager.GetRolesAsync(leader);
+        var hasPhoto = await db.Set<ProfilePhoto>().AnyAsync(p => p.UserId == leader.Id, cancellationToken);
+        var details = new LeaderProfileDetails(profile?.FullName, profile?.Phone ?? leader.PhoneNumber, leader.Email,
+            roles.ToArray(), joinedAt, profile?.Location, profile?.Skills, profile?.Languages,
+            profile?.School, profile?.SchoolNotApplicable ?? false, profile?.University,
+            profile?.UniversityNotApplicable ?? false, hasPhoto);
+        var latest = assignments.Where(a => a.IsCurrent && a.EventStatus == EventStatus.Completed &&
+                a.Outcome == Carpediem.Modules.Attendance.Domain.AttendanceOutcomeValue.Attended)
+            .Select(a => (DateOnly?)a.EffectiveEventDate).Max();
+        var confirmed = assignments.Count(a => a.IsCurrent && a.EventStatus != EventStatus.Cancelled &&
+            (a.Status == TeamAssignmentStatus.Active || selfCancelledSet.Contains(a.Id)));
+        var activity = new LeaderActivityMetrics(announcements, invitations, available, selected, confirmed, latest,
+            Rate(attended, attended + noShows), Rate(attended, attended + noShows + selfCancelledSet.Count));
+        var ratings = ownProfile ? await (from rating in db.EventFeedback.AsNoTracking()
+            join item in db.Events.AsNoTracking() on rating.EventId equals item.Id
+            where rating.LeaderUserId == leader.Id && rating.Kind == "Leader"
+            orderby rating.SubmittedAt descending, rating.Id
+            select new ReceivedLeaderRating(rating.Id, item.Id, item.Title, rating.Rating,
+                rating.ShareCommentWithLeader ? rating.Comment : null, rating.SubmittedAt)).ToListAsync(cancellationToken) : [];
+        var incidents = includeIncidents ? await (from report in db.IncidentReports.AsNoTracking()
+            join item in db.Events.AsNoTracking() on report.EventId equals item.Id
+            where report.SubjectLeaderUserId == leader.Id && report.ReviewedAt != null
+            orderby report.OccurredAt descending, report.Id
+            select new ReviewedLeaderIncident(report.Id, item.Id, item.Title, report.Title, report.Description,
+                report.OccurredAt, report.ReviewedAt!.Value)).ToListAsync(cancellationToken) : [];
+
+        return new LeaderHistoryResult(leader.Id, leader.UserName ?? "Unknown", attended, noShows, selfCancelledSet.Count,
+            entries, details, activity, ratings, incidents);
     }
+
+    private static int? Rate(int numerator, int denominator) => denominator == 0
+        ? null
+        : (int)Math.Round(100m * numerator / denominator, MidpointRounding.AwayFromZero);
 }

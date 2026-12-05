@@ -15,6 +15,7 @@ public static class IncidentEndpoints
     {
         var events = endpoints.MapGroup("/api/events/{eventId:guid}/incidents").RequireAuthorization().WithTags("Incidents");
         events.MapGet("/", EventListAsync);
+        events.MapGet("/subjects", SubjectsAsync);
         events.MapPost("/", ReportAsync).WithMetadata(new RequireAntiforgeryTokenAttribute());
         var admin = endpoints.MapGroup("/api/admin/incidents")
             .RequireAuthorization(AuthorizationPolicies.RequireAdmin).WithTags("Incidents");
@@ -42,7 +43,7 @@ public static class IncidentEndpoints
         var incidents = await query.OrderByDescending(item => item.ReportedAt)
             .Select(item => new IncidentSummary(item.Id, item.EventId, item.ReporterUserId,
                 item.Title, item.Description, item.OccurredAt, item.ReportedAt,
-                item.ReviewedAt, item.ReviewNote)).ToListAsync(cancellationToken);
+                item.ReviewedAt, item.ReviewNote, item.SubjectLeaderUserId)).ToListAsync(cancellationToken);
         return Results.Ok(incidents);
     }
 
@@ -56,25 +57,54 @@ public static class IncidentEndpoints
         if (eventItem is null) return Problem(context, 404, "event_not_found", "Event not found.");
         if (eventItem.Status is EventStatus.Draft or EventStatus.Cancelled)
             return Problem(context, 409, "event_not_reportable", "Incidents can be reported for Published or Completed Events.");
-        var permitted = EngagementAccess.IsAdmin(context) ||
-            context.User.IsInRole(CarpediemRoles.ChiefLeader) && await EngagementAccess.LeadsAsync(db, eventId, actorId, cancellationToken) ||
+        var canIdentifyOthers = EngagementAccess.IsAdmin(context) ||
+            context.User.IsInRole(CarpediemRoles.ChiefLeader) && await EngagementAccess.LeadsAsync(db, eventId, actorId, cancellationToken);
+        var permitted = canIdentifyOthers ||
             context.User.IsInRole(CarpediemRoles.Leader) && await EngagementAccess.AssignedAsync(db, eventId, actorId, cancellationToken);
         if (!permitted) return Problem(context, 403, "incident_forbidden", "You cannot report an incident for this Event.");
         if (request is null || string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 200 ||
             string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length > 4000)
             return Problem(context, 400, "invalid_incident", "Title and description are required within their length limits.");
         var now = clock.GetUtcNow();
+        if (request.SubjectLeaderUserId is Guid subjectId &&
+            ((!canIdentifyOthers && subjectId != actorId) ||
+             !await EligibleSubjectIds(db, eventId).ContainsAsync(subjectId, cancellationToken)))
+            return Problem(context, 400, "invalid_incident_subject", "Choose a Leader on this event's roster.");
         var occurredAt = request.OccurredAt ?? now;
         if (occurredAt.Offset != TimeSpan.Zero || occurredAt > now)
             return Problem(context, 400, "invalid_occurrence_time", "Occurrence time must be UTC and cannot be in the future.");
-        var incident = IncidentReport.Create(eventId, actorId, request.Title, request.Description, occurredAt, now);
+        var incident = IncidentReport.Create(eventId, actorId, request.Title, request.Description, occurredAt, now, request.SubjectLeaderUserId);
         db.IncidentReports.Add(incident);
         db.AuditLogs.Add(AuditLog.IncidentReported(incident.Id, actorId, now));
         await db.SaveChangesAsync(cancellationToken);
         return Results.Created($"/api/events/{eventId}/incidents", new IncidentSummary(incident.Id,
             eventId, actorId, incident.Title, incident.Description, incident.OccurredAt,
-            incident.ReportedAt, null, null));
+            incident.ReportedAt, null, null, incident.SubjectLeaderUserId));
     }
+
+    private static async Task<IResult> SubjectsAsync(Guid eventId, HttpContext context,
+        CarpediemDbContext db, CancellationToken cancellationToken)
+    {
+        if (!EngagementAccess.Actor(context, out var actorId))
+            return Problem(context, 401, "unauthenticated", "Sign in is required.");
+        var canSeeRoster = EngagementAccess.IsAdmin(context) ||
+            context.User.IsInRole(CarpediemRoles.ChiefLeader) &&
+            await EngagementAccess.LeadsAsync(db, eventId, actorId, cancellationToken);
+        var canReport = canSeeRoster || context.User.IsInRole(CarpediemRoles.Leader) &&
+            await EngagementAccess.AssignedAsync(db, eventId, actorId, cancellationToken);
+        if (!canReport) return Problem(context, 403, "incident_forbidden", "Incidents are outside your event scope.");
+        var subjectIds = EligibleSubjectIds(db, eventId);
+        if (!canSeeRoster) subjectIds = subjectIds.Where(id => id == actorId);
+        var subjects = await db.Users.AsNoTracking().Where(user => subjectIds.Contains(user.Id))
+            .OrderBy(user => user.UserName).Select(user => new IncidentSubject(user.Id, user.UserName ?? "Leader"))
+            .ToListAsync(cancellationToken);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(subjects);
+    }
+
+    private static IQueryable<Guid> EligibleSubjectIds(CarpediemDbContext db, Guid eventId) =>
+        db.TeamAssignments.AsNoTracking().Where(assignment => assignment.EventId == eventId)
+            .Select(assignment => assignment.UserId).Distinct();
 
     private static async Task<IResult> AdminListAsync(int? page, HttpContext context,
         CarpediemDbContext db, CancellationToken cancellationToken)
@@ -90,7 +120,7 @@ public static class IncidentEndpoints
                           orderby item.ReportedAt descending, item.Id descending
                           select new AdminIncident(item.Id, item.EventId, eventItem.Title,
                               reporter.UserName ?? string.Empty, item.Title, item.Description,
-                              item.OccurredAt, item.ReportedAt, item.ReviewedAt, item.ReviewNote))
+                              item.OccurredAt, item.ReportedAt, item.ReviewedAt, item.ReviewNote, item.SubjectLeaderUserId))
             .Skip((pageNumber - 1) * pageSize).Take(pageSize + 1).ToListAsync(cancellationToken);
         var hasMore = rows.Count > pageSize;
         if (hasMore) rows.RemoveAt(pageSize);
@@ -124,13 +154,14 @@ public static class IncidentEndpoints
     }
     private static IResult Problem(HttpContext context, int status, string code, string detail) =>
         ApiProblemDetailsService.Problem(context, status, code, detail);
-    private sealed record ReportRequest(string Title, string Description, DateTimeOffset? OccurredAt);
+    private sealed record ReportRequest(string Title, string Description, DateTimeOffset? OccurredAt, Guid? SubjectLeaderUserId = null);
+    private sealed record IncidentSubject(Guid UserId, string UserName);
     private sealed record ReviewRequest(string? Note);
     private sealed record IncidentSummary(Guid Id, Guid EventId, Guid ReporterUserId,
         string Title, string Description, DateTimeOffset OccurredAt, DateTimeOffset ReportedAt,
-        DateTimeOffset? ReviewedAt, string? ReviewNote);
+        DateTimeOffset? ReviewedAt, string? ReviewNote, Guid? SubjectLeaderUserId);
     private sealed record AdminIncident(Guid Id, Guid EventId, string EventTitle,
         string ReporterUserName, string Title, string Description, DateTimeOffset OccurredAt,
-        DateTimeOffset ReportedAt, DateTimeOffset? ReviewedAt, string? ReviewNote);
+        DateTimeOffset ReportedAt, DateTimeOffset? ReviewedAt, string? ReviewNote, Guid? SubjectLeaderUserId);
     private sealed record AdminIncidentPage(IReadOnlyList<AdminIncident> Items, int Page, int PageSize, bool HasMore);
 }

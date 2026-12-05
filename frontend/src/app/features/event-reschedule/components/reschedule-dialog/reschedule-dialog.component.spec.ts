@@ -118,7 +118,7 @@ describe('RescheduleDialogComponent', () => {
       'old-version==',
     );
     expect(emitSpy).toHaveBeenCalledWith(mockResponse);
-    expect(component.successMessage()).toContain('Event rescheduled successfully');
+    expect(component.successMessage()).toContain('A new staffing cycle is open');
   });
 
   it('should display error message on service failure', () => {
@@ -149,4 +149,16 @@ describe('RescheduleDialogComponent', () => {
     component.onEscape();
     expect(cancelSpy).toHaveBeenCalledTimes(2);
   });
+  it('saves pickup and location and reports preserved roster for same-day changes', () => {
+    serviceMock.rescheduleEvent.mockReturnValue(of({ ...mockResponse, rosterPreserved: true }));
+    component.form.patchValue({
+      newStartDateTime: '2026-11-20T09:00', newEndDateTime: '2026-11-20T17:00',
+      location: 'New hall', pickupDetails: 'Meet at north gate', justification: 'Updated pickup location.',
+    });
+    component.submitReschedule();
+    expect(serviceMock.rescheduleEvent).toHaveBeenCalledWith('event-123',
+      expect.objectContaining({ location: 'New hall', pickupDetails: 'Meet at north gate' }), 'old-version==');
+    expect(component.successMessage()).toContain('roster and availability are preserved');
+  });
+
 });

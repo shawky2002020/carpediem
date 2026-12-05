@@ -65,7 +65,7 @@ export class SignInComponent {
     this.saving.set(true);
     this.error.set('');
     this.session.login(this.form.getRawValue()).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => void this.router.navigate(['/']),
+      next: () => void this.router.navigate([this.session.requiresPhotoSetup() ? '/profile/setup' : '/']),
       error: failure => {
         const status = failure.status;
         if (status === 0 || status >= 500) {

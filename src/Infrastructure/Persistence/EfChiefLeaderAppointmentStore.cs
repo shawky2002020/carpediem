@@ -26,13 +26,14 @@ public sealed class EfChiefLeaderAppointmentStore(
         var eventItem = await db.Events.AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == eventId, cancellationToken)
             ?? throw new ChiefLeaderAppointmentNotFoundException();
-        if (eventItem.Status != EventStatus.Draft) throw new NotDraftException();
+        if (eventItem.Status is not (EventStatus.Draft or EventStatus.Published)) throw new NotDraftException();
 
         var current = await db.ChiefLeaderAssignments.AsNoTracking()
             .Where(item => item.EventId == eventId &&
                 (item.Status == ChiefLeaderAssignmentStatus.Pending ||
                  item.Status == ChiefLeaderAssignmentStatus.Active))
-            .OrderByDescending(item => item.AppointedAt)
+            .OrderBy(item => item.Status == ChiefLeaderAssignmentStatus.Pending ? 0 : 1)
+            .ThenByDescending(item => item.AppointedAt)
             .FirstOrDefaultAsync(cancellationToken);
         var currentView = current is null ? null : await ToViewAsync(current, cancellationToken);
         var declinedAssignments = await db.ChiefLeaderAssignments.AsNoTracking()
@@ -46,8 +47,14 @@ public sealed class EfChiefLeaderAppointmentStore(
         {
             declinedHistory.Add(await ToViewAsync(assignment, cancellationToken));
         }
-        var eligible = current is null
+        var excluded = await db.TeamAssignments.AsNoTracking()
+            .Where(a => a.EventId == eventId && a.Status == Carpediem.Modules.Staffing.Domain.TeamSelection.TeamAssignmentStatus.Active &&
+                db.StaffingCycles.Any(c => c.Id == a.StaffingCycleId && c.IsCurrent))
+            .Select(a => a.UserId).ToListAsync(cancellationToken);
+        if (current is not null) excluded.Add(current.ChiefLeaderUserId);
+        var eligible = current is null || (eventItem.Status == EventStatus.Published && current.Status == ChiefLeaderAssignmentStatus.Active)
             ? (await candidates.ListEligibleAsync(cancellationToken))
+                .Where(item => !excluded.Contains(item.UserId))
                 .Select(item => new AppointmentCandidate(item.UserId, item.UserName)).ToArray()
             : Array.Empty<AppointmentCandidate>();
         return new ChiefLeaderAppointmentContext(eventItem.Id, eventItem.Title,
@@ -70,6 +77,8 @@ public sealed class EfChiefLeaderAppointmentStore(
             return await strategy.ExecuteAsync(async () =>
             {
                 db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+                await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
                 await EnsureActiveAdminAsync(actorUserId, cancellationToken);
                 var existing = await db.ChiefLeaderAppointmentRequests.AsNoTracking()
                     .SingleOrDefaultAsync(item => item.ActorUserId == actorUserId &&
@@ -85,8 +94,11 @@ public sealed class EfChiefLeaderAppointmentStore(
                 var candidate = await candidates.FindEligibleAsync(candidateUserId, cancellationToken)
                     ?? throw new CandidateIneligibleException();
 
+                if (await db.TeamAssignments.AnyAsync(a => a.EventId == eventId &&
+                    a.UserId == candidateUserId && a.Status == Carpediem.Modules.Staffing.Domain.TeamSelection.TeamAssignmentStatus.Active &&
+                    db.StaffingCycles.Any(c => c.Id == a.StaffingCycleId && c.IsCurrent), cancellationToken))
+                    throw new CandidateIneligibleException();
                 var assignment = eventItem.AppointChiefLeader(candidate.UserId, actorUserId, appointedAt);
-                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
                 notifications.StageChiefLeaderAppointment(candidate.UserId, eventItem.Id,
                     eventItem.Title, appointedAt);
                 db.AuditLogs.Add(ChiefLeaderAppointmentAuditWriter.Appointed(assignment,

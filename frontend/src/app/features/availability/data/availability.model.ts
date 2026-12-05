@@ -3,6 +3,7 @@ export type AvailabilityType = 'Available' | 'NotAvailable';
 export interface PublishedEventItinerary {
   title: string;
   location: string;
+  pickupDetails?: string | null;
   startDateTime: string;
   endDateTime: string;
 }

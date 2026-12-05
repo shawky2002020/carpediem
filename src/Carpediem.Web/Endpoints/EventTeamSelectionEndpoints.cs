@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Carpediem.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Carpediem.Modules.Identity.Authorization;
 using Carpediem.Modules.Staffing.Application.TeamSelection;
 using Carpediem.Modules.Staffing.Domain.Availability;
@@ -47,6 +49,7 @@ public static class EventTeamSelectionEndpoints
         string eventId,
         HttpContext context,
         ITeamSelectionStore store,
+        CarpediemDbContext db,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(eventId, out var parsedEventId))
@@ -67,6 +70,11 @@ public static class EventTeamSelectionEndpoints
                 return ApiProblemDetailsService.Problem(context, 404, "event_not_found", "The specified event was not found.");
             }
 
+            var canInvite = result.IsWindowOpen && context.User.IsInRole(CarpediemRoles.ChiefLeader) &&
+                await EventStaffingAccess.GetChiefContextAsync(db, result.EventId, actorUserId, cancellationToken) is not null;
+            var invited = canInvite ? await db.Set<PersonalEventInvitation>().AsNoTracking()
+                .Where(item => item.StaffingCycleId == result.StaffingCycleId)
+                .Select(item => item.RecipientUserId).ToListAsync(cancellationToken) : [];
             return Results.Ok(new TeamSelectionContextResponse(
                 EventId: result.EventId,
                 StaffingCycleId: result.StaffingCycleId,
@@ -76,7 +84,9 @@ public static class EventTeamSelectionEndpoints
                 Location: result.Location,
                 IsWindowOpen: result.IsWindowOpen,
                 AvailableCandidates: result.AvailableCandidates,
-                ActiveTeam: result.ActiveTeam));
+                ActiveTeam: result.ActiveTeam,
+                CanInvite: canInvite,
+                InvitedLeaderIds: invited));
         }
         catch (InvalidEventStatusException ex)
         {
@@ -195,7 +205,9 @@ public sealed record TeamSelectionContextResponse(
     string Location,
     bool IsWindowOpen,
     IReadOnlyList<AvailableCandidateDto> AvailableCandidates,
-    IReadOnlyList<ActiveTeamMemberDto> ActiveTeam);
+    IReadOnlyList<ActiveTeamMemberDto> ActiveTeam,
+    bool CanInvite = false,
+    IReadOnlyList<Guid>? InvitedLeaderIds = null);
 
 public sealed record SelectVolunteerRequest(Guid CandidateUserId);
 

@@ -36,6 +36,8 @@ export class RescheduleDialogComponent implements OnInit {
   readonly form: FormGroup = this.fb.group({
     newStartDateTime: ['', [Validators.required]],
     newEndDateTime: ['', [Validators.required]],
+    location: ['', [Validators.maxLength(1000)]],
+    pickupDetails: ['', [Validators.maxLength(1000)]],
     justification: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
   });
 
@@ -69,6 +71,14 @@ export class RescheduleDialogComponent implements OnInit {
       next: event => {
         this.eventTitle = event.title;
         this.currentVersion = event.version;
+        this.currentStart = event.startDateTime ?? '';
+        this.currentEnd = event.endDateTime ?? '';
+        this.form.patchValue({
+          newStartDateTime: this.currentStart.slice(0, 16),
+          newEndDateTime: this.currentEnd.slice(0, 16),
+          location: event.location ?? '',
+          pickupDetails: event.pickupDetails ?? '',
+        });
       },
       error: failure => this.errorMessage.set(toApiProblem(failure, 'Event details could not be loaded.').title),
     });
@@ -100,7 +110,7 @@ export class RescheduleDialogComponent implements OnInit {
       return;
     }
 
-    const { newStartDateTime, newEndDateTime, justification } = this.form.value;
+    const { newStartDateTime, newEndDateTime, justification, location, pickupDetails } = this.form.value;
 
     const startDate = new Date(newStartDateTime + 'Z');
     const endDate = new Date(newEndDateTime + 'Z');
@@ -122,6 +132,8 @@ export class RescheduleDialogComponent implements OnInit {
       newStartDateTime: startDate.toISOString(),
       newEndDateTime: endDate.toISOString(),
       justification: justification.trim(),
+      ...(location.trim() ? { location: location.trim() } : {}),
+      pickupDetails: pickupDetails.trim(),
     };
 
     this.isSubmitting.set(true);
@@ -132,13 +144,12 @@ export class RescheduleDialogComponent implements OnInit {
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: (response) => {
-          this.successMessage.set('Event rescheduled successfully. Staffing cycle rotated.');
-          this.liveStatus.set('Success: Event rescheduled and staffing cycle rotated.');
+          const message = response.rosterPreserved
+            ? 'Changes saved. Your roster and availability are preserved.'
+            : 'Date changed. A new staffing cycle is open.';
+          this.successMessage.set(message);
+          this.liveStatus.set(message);
           this.rescheduled.emit(response);
-          if (this.route.snapshot.paramMap.get('eventId')) {
-            const redirect = setTimeout(() => this.router.navigate(['/dashboard']), 1000);
-            this.destroyRef.onDestroy(() => clearTimeout(redirect));
-          }
         },
         error: (err) => {
           if (err.status === 412) this.currentVersion = '';

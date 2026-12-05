@@ -7,7 +7,7 @@ export const adminGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const router = inject(Router);
   return session.ensureLoaded().pipe(
-    map(() => session.isAdmin()
+    map(() => session.requiresPhotoSetup() ? router.createUrlTree(['/profile/setup']) : session.isAdmin()
       ? true
       : session.isAuthenticated()
         ? new RedirectCommand(router.createUrlTree(['/access-denied']), { state: { adminRequired: true } })

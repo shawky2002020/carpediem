@@ -120,6 +120,8 @@ public sealed class EfTeamSelectionStore(
         return await strategy.ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
 
             var eventItem = await db.Events
                 .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken)
@@ -181,7 +183,6 @@ public sealed class EfTeamSelectionStore(
                 throw new CandidateNotAvailableException(eventId, candidateUserId);
             }
 
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
             var teamAssignment = TeamAssignment.Create(
                 cycle.Id,

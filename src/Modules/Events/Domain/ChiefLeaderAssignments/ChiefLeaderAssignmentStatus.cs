@@ -5,4 +5,6 @@ public enum ChiefLeaderAssignmentStatus
     Pending,
     Active,
     Declined,
+    Superseded,
+    Expired,
 }

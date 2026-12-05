@@ -1,15 +1,17 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, switchMap } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { toApiProblem } from '../../core/http/api.interceptor';
+import { ProfileFieldsComponent, profileControls, educationComplete } from '../profile/profile-fields.component';
+import { ProfilePhotoPickerComponent } from '../profile/profile-photo-picker.component';
 import { AccountAccessComponent } from '../../pages/account-access.component';
 
 @Component({
   selector: 'app-register',
-  imports: [AccountAccessComponent, ReactiveFormsModule, RouterLink],
+  imports: [AccountAccessComponent, ReactiveFormsModule, RouterLink, ProfileFieldsComponent, ProfilePhotoPickerComponent],
   template: `
     <app-account-access #access>
       <section class="account-form" aria-labelledby="register-title">
@@ -19,7 +21,7 @@ import { AccountAccessComponent } from '../../pages/account-access.component';
             <p>Registration received. You can sign in after an Admin approves your account.</p>
           </div>
         } @else {
-          <p class="intro">An Admin will review your account before you can sign in.</p>
+          <p class="intro">Complete your profile once. An Admin will review your account before you can sign in.</p>
           <form [formGroup]="form" (ngSubmit)="submit()">
             <div class="field">
               <label for="register-name">Username</label>
@@ -55,10 +57,12 @@ import { AccountAccessComponent } from '../../pages/account-access.component';
               }
               <p class="hint" id="register-password-hint">Use at least 6 characters with upper and lower case letters, a number, and a symbol.</p>
             </div>
+            <app-profile-fields [form]="form" />
+            <app-profile-photo-picker (photoChange)="photo.set($event)" />
             @if (error(); as message) {
-              <div role="alert" class="cd-alert cd-alert--error"><p>{{ message }}</p></div>
+              <div role="alert" tabindex="-1" class="cd-alert cd-alert--error"><p>{{ message }}</p></div>
             }
-            <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || saving()">
+            <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || !educationComplete(form) || !photo() || saving()">
               {{ saving() ? 'Submitting…' : 'Register' }}
             </button>
           </form>
@@ -72,23 +76,32 @@ import { AccountAccessComponent } from '../../pages/account-access.component';
 
 export class RegisterComponent {
   private readonly http = inject(HttpClient);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly photo = signal<File | null>(null);
+  protected readonly educationComplete = educationComplete;
   private readonly session = inject(SessionService);
   protected readonly saving = signal(false);
   protected readonly done = signal(false);
   protected readonly error = signal('');
   protected readonly form = new FormGroup({
+    ...profileControls(),
     userName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(256)] }),
     password: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
   protected submit(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (this.form.invalid || !educationComplete(this.form) || !this.photo() || this.saving()) { this.form.markAllAsTouched(); return; }
     this.error.set(''); this.saving.set(true);
+    const body = new FormData();
+    for (const [key, value] of Object.entries(this.form.getRawValue())) body.append(key, String(value));
+    body.append('photo', this.photo()!);
     this.session.refreshAntiforgery().pipe(
-      switchMap(() => this.http.post('/api/accounts/register', this.form.getRawValue())),
+      switchMap(() => this.http.post('/api/accounts/register', body)),
       finalize(() => this.saving.set(false)),
-    ).subscribe({ next: () => this.done.set(true), error: err => this.error.set(
-      err?.status === 429 ? 'Too many registration attempts. Please try again later.' :
-      toApiProblem(err, 'Registration failed.').detail ?? 'Registration failed.') });
+    ).subscribe({ next: () => this.done.set(true), error: err => {
+      const problem = toApiProblem(err, 'Registration failed.');
+      this.error.set(err?.status === 429 ? 'Too many registration attempts. Please try again later.' : problem.detail ?? problem.title);
+      setTimeout(() => this.element.nativeElement.querySelector<HTMLElement>('[role=alert]')?.focus());
+    } });
   }
 }

@@ -14,6 +14,16 @@ test.describe('V1 Slices 13 & 17-22 E2E Lifecycle', () => {
     await page.getByLabel('Username').fill('new.volunteer');
     await page.getByLabel('Email').fill('new.volunteer@localhost.invalid');
     await page.getByLabel('Password').fill('NewVolunteer#2026!');
+    await page.getByLabel('Full name', { exact: true }).fill('Synthetic Volunteer');
+    await page.getByLabel('Phone number', { exact: true }).fill('+20 1000000000');
+    await page.getByLabel('Location', { exact: true }).fill('Cairo');
+    await page.getByLabel('Skills or tags', { exact: true }).fill('First aid, organizing');
+    await page.getByLabel('Languages', { exact: true }).fill('Arabic, English');
+    for (const checkbox of await page.getByLabel('Not applicable', { exact: true }).all()) await checkbox.check();
+    await page.getByLabel('Profile photo', { exact: true }).setInputFiles({
+      name: 'synthetic.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64'),
+    });
     await page.getByRole('button', { name: 'Register' }).click();
 
     await expect(page.getByRole('status')).toContainText('Registration received. You can sign in after an Admin approves your account.');
@@ -186,6 +196,10 @@ async function mockRemainingSlicesApi(page: Page, options: MockSlicesOptions) {
       notificationsRead += 1;
       notificationReadAt = '2026-10-22T12:00:00Z';
       return route.fulfill({ status: 204 });
+    }
+
+    if (path === '/api/events/' + targetEventId + '/incidents/subjects') {
+      return json(route, 200, [{ userId: targetLeaderId, userName: 'leader.one' }]);
     }
 
     if (path === '/api/accounts/register' && request.method() === 'POST') {

@@ -26,6 +26,12 @@ public static class LeaderHistoryEndpoints
             .Produces<ApiProblemResponse>(403, "application/problem+json")
             .Produces<ApiProblemResponse>(404, "application/problem+json");
 
+        group.MapGet("/leaders/{leaderId:guid}/photo", GetPhotoAsync)
+            .WithName("GetLeaderPhoto")
+            .Produces(200, contentType: "image/jpeg")
+            .ProducesProblem(403)
+            .ProducesProblem(404);
+
         return endpoints;
     }
 
@@ -91,6 +97,27 @@ public static class LeaderHistoryEndpoints
         catch (UnauthorizedAccessException)
         {
             return ApiProblemDetailsService.Problem(context, 403, "leader_history_forbidden", "Leader history is not available in this context.");
+        }
+    }
+
+    private static async Task<IResult> GetPhotoAsync(Guid leaderId, Guid? eventId, HttpContext context,
+        ILeaderHistoryStore store, CancellationToken cancellationToken)
+    {
+        if (!TryGetActor(context, out var actorUserId))
+            return ApiProblemDetailsService.Problem(context, 401, "unauthenticated", "Sign in is required.");
+
+        try
+        {
+            var photo = await store.GetPhotoAsync(actorUserId, leaderId, eventId, cancellationToken);
+            if (photo is null)
+                return ApiProblemDetailsService.Problem(context, 404, "photo_not_found", "The profile photo was not found.");
+            context.Response.Headers.CacheControl = "private, no-store";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            return Results.File(photo.Content, photo.MediaType);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return ApiProblemDetailsService.Problem(context, 403, "leader_history_forbidden", "The photo is outside this staffing context.");
         }
     }
 

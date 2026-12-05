@@ -5,6 +5,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { finalize } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
 
+interface IncidentSubject { userId: string; userName: string; }
 interface Incident { id: string; title: string; description: string; occurredAt: string; reportedAt: string; reviewedAt: string | null; reviewNote: string | null; }
 
 @Component({
@@ -34,6 +35,17 @@ interface Incident { id: string; title: string; description: string; occurredAt:
         <label for="incident-description">Description</label>
         <textarea id="incident-description" formControlName="description" maxlength="4000" required></textarea>
       </div>
+      @if (subjects().length) {
+        <div class="field">
+          <label for="incident-subject">Leader involved (optional)</label>
+          <select id="incident-subject" formControlName="subjectLeaderUserId">
+            <option value="">No Leader linked</option>
+            @for (subject of subjects(); track subject.userId) {
+              <option [value]="subject.userId">{{ subject.userName }}</option>
+            }
+          </select>
+        </div>
+      }
       <details class="incident-time">
         <summary>Time of incident <span>(optional)</span></summary>
         <label for="incident-occurred">Occurred at (your local time)</label>
@@ -80,6 +92,7 @@ interface Incident { id: string; title: string; description: string; occurredAt:
 export class EventIncidentsComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
+  protected readonly subjects = signal<IncidentSubject[]>([]);
   protected readonly items = signal<Incident[]>([]);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -88,10 +101,15 @@ export class EventIncidentsComponent implements OnInit {
   protected readonly form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(4000)] }),
+    subjectLeaderUserId: new FormControl('', { nonNullable: true }),
     occurredAt: new FormControl('', { nonNullable: true }),
   });
   private get eventId(): string { return this.route.snapshot.paramMap.get('eventId') ?? ''; }
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.load();
+    this.http.get<IncidentSubject[]>(`/api/events/${this.eventId}/incidents/subjects`)
+      .subscribe({ next: subjects => this.subjects.set(subjects), error: () => this.subjects.set([]) });
+  }
   protected load(): void {
     this.loading.set(true);
     this.http.get<Incident[]>(`/api/events/${this.eventId}/incidents`)
@@ -103,7 +121,8 @@ export class EventIncidentsComponent implements OnInit {
     const values = this.form.getRawValue();
     const occurredAt = values.occurredAt ? new Date(values.occurredAt).toISOString() : null;
     this.error.set(''); this.success.set(''); this.saving.set(true);
-    this.http.post(`/api/events/${this.eventId}/incidents`, { title: values.title, description: values.description, occurredAt })
+    this.http.post(`/api/events/${this.eventId}/incidents`, { title: values.title, description: values.description, occurredAt,
+      subjectLeaderUserId: values.subjectLeaderUserId || null })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({ next: () => { this.success.set('Incident submitted for Admin review.'); this.form.reset(); this.load(); },
         error: err => this.error.set(toApiProblem(err, 'Incident could not be submitted.').title) });

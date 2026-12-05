@@ -46,6 +46,10 @@ public sealed class AuditLog
             NewValue = newValue,
         };
 
+    public static AuditLog EventInvitationSent(Guid invitationId, Guid chiefId, Guid recipientId, DateTimeOffset sentAt) =>
+        Create(chiefId, "EventInvitationSent", invitationId, Guid.NewGuid(), sentAt,
+            previousValue: null, newValue: recipientId.ToString(), resourceType: "PersonalEventInvitation");
+
     public static AuditLog EventPublished(
         Guid actorUserId,
         Guid eventId,
@@ -244,6 +248,13 @@ public sealed class AuditLog
         string action, string? previousValue, string? newValue) =>
         Create(adminId, action, userId, correlationId, occurredAt,
             previousValue, newValue, "User", "AdminAccountManagement");
+
+    public static AuditLog SelfProfileChanged(Guid userId, DateTimeOffset occurredAt, string action, Guid version) =>
+        Create(userId, action, userId, Guid.NewGuid(), occurredAt, null, version.ToString(), "User", "SelfProfile");
+
+    public static AuditLog SyntheticDemoPhotoBackfilled(Guid userId, DateTimeOffset occurredAt, Guid version) =>
+        Create(null, "SyntheticDemoPhotoBackfilled", userId, Guid.NewGuid(), occurredAt,
+            null, version.ToString(), "User", "SyntheticDemoBackfill");
 
     public static AuditLog IncidentReviewed(Guid incidentId, Guid adminId, DateTimeOffset occurredAt) =>
         Create(adminId, "IncidentReviewed", incidentId, Guid.NewGuid(), occurredAt,

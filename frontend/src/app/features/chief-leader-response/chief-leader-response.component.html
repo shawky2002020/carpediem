@@ -71,7 +71,7 @@
       <div><dt>Where</dt><dd>{{ appointment.location }}</dd></div>
     </dl>
     @if (appointment.status === 'Pending') {
-      <p>Accept to lead this event. It stays in draft until an administrator publishes it.</p>
+      <p>{{ appointment.eventStatus === 'Published' ? 'Accept to take over this event. The roster and availability stay in place. This offer ends when the event completes.' : 'Accept to lead this event. It stays in draft until an administrator publishes it.' }}</p>
       <div class="actions">
         <button class="cd-btn cd-btn--primary primary" type="button" (click)="decide('accept')" [disabled]="saving() || uncertain()">
           {{ pendingDecision() === 'accept' ? 'Accepting…' : 'Accept appointment' }}
@@ -82,11 +82,11 @@
       </div>
     } @else if (appointment.status === 'Active') {
       <div #receipt tabindex="-1" class="cd-callout cd-callout--success">
-        <p>You accepted this appointment. The Event remains a Draft until an Administrator publishes it.</p>
+        <p>{{ appointment.eventStatus === 'Published' || appointment.eventStatus === 'Completed' ? 'You are the assigned Chief Leader for this event.' : 'You accepted this appointment. The Event remains a Draft until an Administrator publishes it.' }}</p>
       </div>
     } @else {
       <div #receipt tabindex="-1" class="cd-callout cd-callout--danger">
-        <p>You declined this appointment. Administrators can appoint another Chief Leader.</p>
+        <p>{{ appointment.status === 'Expired' ? 'This offer ended. The event can no longer be handed over.' : appointment.status === 'Superseded' ? 'A successor has taken over this event.' : 'You declined this appointment. Administrators can appoint another Chief Leader.' }}</p>
       </div>
     }
   </section>

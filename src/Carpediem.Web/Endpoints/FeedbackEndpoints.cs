@@ -46,7 +46,9 @@ public static class FeedbackEndpoints
                      join user in db.Users.AsNoTracking() on assignment.UserId equals user.Id
                      where assignment.EventId == eventId && cycle.IsCurrent && assignment.Status == TeamAssignmentStatus.Active
                      orderby user.UserName
-                     select new LeaderOption(user.Id, user.UserName ?? string.Empty)).ToListAsync(cancellationToken)
+                     select new LeaderOption(user.Id, user.UserName ?? string.Empty,
+                         db.EventFeedback.Any(rating => rating.EventId == eventId &&
+                             rating.Kind == "Leader" && rating.LeaderUserId == user.Id))).ToListAsync(cancellationToken)
             : [];
         var ownFeedback = await db.EventFeedback.AsNoTracking()
             .Where(item => item.EventId == eventId && item.RaterUserId == actorId)
@@ -84,10 +86,11 @@ public static class FeedbackEndpoints
             : context.User.IsInRole(CarpediemRoles.Leader) &&
               await EngagementAccess.AssignedAsync(db, eventId, actorId, cancellationToken);
         if (!permitted) return Problem(context, 403, "feedback_forbidden", "You cannot rate this Event or Leader.");
-        if (await db.EventFeedback.AnyAsync(item => item.EventId == eventId && item.RaterUserId == actorId &&
-            item.LeaderUserId == leaderId, cancellationToken))
+        if (await db.EventFeedback.AnyAsync(item => item.EventId == eventId && item.LeaderUserId == leaderId &&
+            (leaderId.HasValue || item.RaterUserId == actorId), cancellationToken))
             return Problem(context, 409, "feedback_already_submitted", "You have already submitted this rating.");
-        var feedback = EventFeedback.Create(eventId, actorId, leaderId, request.Rating, request.Comment, clock.GetUtcNow());
+        var feedback = EventFeedback.Create(eventId, actorId, leaderId, request.Rating, request.Comment, clock.GetUtcNow(),
+            request.ShareCommentWithLeader);
         db.EventFeedback.Add(feedback);
         db.AuditLogs.Add(AuditLog.FeedbackSubmitted(feedback.Id, actorId, feedback.SubmittedAt,
             feedback.Kind, feedback.Rating));
@@ -130,8 +133,8 @@ public static class FeedbackEndpoints
     }
     private static IResult Problem(HttpContext context, int status, string code, string detail) =>
         ApiProblemDetailsService.Problem(context, status, code, detail);
-    private sealed record RatingRequest(int Rating, string? Comment);
-    private sealed record LeaderOption(Guid UserId, string UserName);
+    private sealed record RatingRequest(int Rating, string? Comment, bool ShareCommentWithLeader = false);
+    private sealed record LeaderOption(Guid UserId, string UserName, bool AlreadyRated);
     private sealed record FeedbackSummary(Guid Id, string Kind, Guid? LeaderUserId, int Rating, string? Comment);
     private sealed record FeedbackContext(Guid EventId, string EventTitle, bool CanRateEvent,
         bool CanRateLeaders, IReadOnlyList<LeaderOption> Leaders, IReadOnlyList<FeedbackSummary> OwnFeedback);

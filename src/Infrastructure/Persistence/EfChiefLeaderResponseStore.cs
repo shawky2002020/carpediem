@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Carpediem.Modules.Notifications.Domain;
 using Carpediem.Infrastructure.Audit;
 using Carpediem.Modules.Events.Application.ChiefLeaderResponses;
 using Carpediem.Modules.Events.Domain.ChiefLeaderAssignments;
@@ -22,7 +24,7 @@ public sealed class EfChiefLeaderResponseStore(
             join eventItem in db.Events.AsNoTracking() on assignment.EventId equals eventItem.Id
             where assignment.ChiefLeaderUserId == actorUserId &&
                 assignment.Status == ChiefLeaderAssignmentStatus.Pending &&
-                eventItem.Status == EventStatus.Draft
+                (eventItem.Status == EventStatus.Draft || eventItem.Status == EventStatus.Published)
             orderby eventItem.StartDateTime, assignment.Id
             select new { assignment, eventItem }).ToListAsync(cancellationToken);
         return rows.Select(row => ToView(row.assignment, row.eventItem)).ToArray();
@@ -52,29 +54,63 @@ public sealed class EfChiefLeaderResponseStore(
             return await strategy.ExecuteAsync(async () =>
             {
                 db.ChangeTracker.Clear();
+                var eventId = await db.ChiefLeaderAssignments.AsNoTracking()
+                    .Where(a => a.Id == assignmentId && a.ChiefLeaderUserId == actorUserId)
+                    .Select(a => (Guid?)a.EventId).SingleOrDefaultAsync(cancellationToken)
+                    ?? throw new ChiefLeaderResponseNotFoundException();
+                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+                await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
                 await EnsureActiveChiefLeaderAsync(actorUserId, cancellationToken);
                 var assignment = await db.ChiefLeaderAssignments
                     .SingleOrDefaultAsync(item => item.Id == assignmentId, cancellationToken);
                 if (assignment is null || assignment.ChiefLeaderUserId != actorUserId)
                     throw new ChiefLeaderResponseNotFoundException();
-                var eventItem = await db.Events.AsNoTracking()
+                var eventItem = await db.Events.Include(e => e.ChiefLeaderAssignments)
                     .SingleAsync(item => item.Id == assignment.EventId, cancellationToken);
 
                 if (IsFinalStateFor(decision, assignment, actorUserId))
                     return ToView(assignment, eventItem);
                 if (assignment.Status != ChiefLeaderAssignmentStatus.Pending ||
-                    eventItem.Status != EventStatus.Draft ||
+                    eventItem.Status is not (EventStatus.Draft or EventStatus.Published) ||
                     !assignment.RowVersion.AsSpan().SequenceEqual(expectedVersion))
                     throw new ChiefLeaderResponseConflictException();
 
-                // No TeamAssignment storage or creation path exists before the Staffing slice.
-                // The Staffing module must replace this fact with its authoritative same-Event lookup.
-                const bool hasActiveTeamAssignmentOnCurrentCycle = false;
+                var hasActiveTeamAssignmentOnCurrentCycle = await db.TeamAssignments.AnyAsync(a =>
+                    a.EventId == eventItem.Id && a.UserId == actorUserId &&
+                    a.Status == Carpediem.Modules.Staffing.Domain.TeamSelection.TeamAssignmentStatus.Active &&
+                    db.StaffingCycles.Any(c => c.Id == a.StaffingCycleId && c.IsCurrent), cancellationToken);
 
-                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
                 if (decision == ChiefLeaderDecision.Accept)
                 {
-                    assignment.AcceptDirect(actorUserId, respondedAt, hasActiveTeamAssignmentOnCurrentCycle);
+                    // Flush retirement first: SQL's filtered unique Active index checks each statement.
+                    // Both saves stay in the same transaction and event gate.
+                    var incumbent = eventItem.ChiefLeaderAssignments.SingleOrDefault(a =>
+                        a.Status == ChiefLeaderAssignmentStatus.Active);
+                    eventItem.AcceptChiefLeader(assignment, actorUserId, respondedAt, hasActiveTeamAssignmentOnCurrentCycle);
+                    if (incumbent is not null)
+                    {
+                        db.AuditLogs.Add(AuditLog.Create(actorUserId, "ChiefLeaderHandoffAccepted",
+                            eventItem.Id, correlationId, respondedAt,
+                            incumbent.ChiefLeaderUserId.ToString(), actorUserId.ToString()));
+                        foreach (var recipient in new[] { incumbent.ChiefLeaderUserId, actorUserId,
+                            assignment.AppointedByUserId }.Distinct())
+                        {
+                            var recipientRole = recipient == actorUserId ? "successor" :
+                                recipient == incumbent.ChiefLeaderUserId ? "outgoing" : "nominator";
+                            var payload = JsonSerializer.Serialize(new { eventId = eventItem.Id,
+                                assignmentId = assignment.Id, recipientRole });
+                            db.InPlatformNotifications.Add(InPlatformNotification.ChiefLeaderHandoffAccepted(
+                                recipient, eventItem.Id, respondedAt, payload));
+                        }
+                        var successorEntry = db.Entry(assignment);
+                        var acceptedValues = successorEntry.CurrentValues.Clone();
+                        // Switching to Unchanged restores original values. Keep the validated
+                        // acceptance snapshot while retiring the incumbent, then restore only
+                        // current values so the pending row's original concurrency token survives.
+                        successorEntry.State = EntityState.Unchanged;
+                        await db.SaveChangesAsync(cancellationToken);
+                        successorEntry.CurrentValues.SetValues(acceptedValues);
+                    }
                 }
                 else
                 {
@@ -128,5 +164,5 @@ public sealed class EfChiefLeaderResponseStore(
             assignment.Id, eventItem.Id, eventItem.Title,
             eventItem.StartDateTime, eventItem.EndDateTime, eventItem.Location,
             assignment.Status, assignment.AppointedAt, assignment.AcceptedAt,
-            assignment.DeclinedAt, assignment.RowVersion);
+            assignment.DeclinedAt, assignment.RowVersion, eventItem.Status.ToString());
 }

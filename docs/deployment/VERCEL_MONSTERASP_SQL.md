@@ -41,6 +41,14 @@ After MonsterASP.NET provides the API hostname, add this rewrite **before** the 
 
 Proxying API traffic through Vercel keeps the session cookie on one origin and avoids cross-origin cookie and CORS problems. Commit the hostname-only rewrite and let Vercel redeploy from `main`.
 
+## Leader profile release
+
+The profile release upgrades `20261022160531_AddFeedbackAndIncidents` to `20261202204543_LeaderProfilesEventOperations` using the [idempotent SQL script](../../deploy/migrations/v1-idempotent.sql). If existing Chief-to-Leader ratings repeat the same event and Leader, resolve those records with the approved data owner before retrying. The migration stops without selecting a record to discard.
+
+New signup uses multipart form data and requires a JPEG, PNG, or WebP of up to 3 MiB and 16 megapixels. Verify a synthetic valid image through the deployed Vercel rewrite. The request includes the profile fields and multipart framing in addition to the photo.
+
+Coordinate the frontend and API versions. Set `ProfilePhotos__EnforceAfterUtc` to a future UTC time while rehearsing existing account sign-in. Run the [demo photo backfill](../../deploy/profile-photo-backfill/README.md) after migration, verify coverage for each role, then activate photo setup and smoke-test the approved release. Keep the additive schema and audit records during application recovery. Review the [verification guide](../../specs/016-leader-profiles-event-operations/quickstart.md) before changing the database version again.
+
 ## Free-tier considerations
 
 - The free plan has 256 MB RAM, limited traffic, and no always-running process; the first API request after idling may be slow.

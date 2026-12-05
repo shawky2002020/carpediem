@@ -7,7 +7,7 @@ export const leaderGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const router = inject(Router);
   return session.ensureLoaded().pipe(
-    map(() => session.isLeader()
+    map(() => session.requiresPhotoSetup() ? router.createUrlTree(['/profile/setup']) : session.isLeader()
       ? true
       : router.createUrlTree([session.isAuthenticated() ? '/access-denied' : '/sign-in'])),
   );

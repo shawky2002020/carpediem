@@ -82,7 +82,8 @@ public static class EventSelfCancellationEndpoints
                 CancelledAt: result.CancelledAt,
                 CancellationReason: result.CancellationReason,
                 IsWindowOpen: result.IsWindowOpen,
-                Version: result.Version));
+                Version: result.Version,
+                PickupDetails: result.PickupDetails));
         }
         catch (InvalidEventStatusException ex)
         {
@@ -250,7 +251,8 @@ public sealed record MyAssignmentResponse(
     DateTimeOffset? CancelledAt,
     string? CancellationReason,
     bool IsWindowOpen,
-    string Version);
+    string Version,
+    string? PickupDetails = null);
 
 public sealed record CancelledAssignmentResponse(
     Guid Id,

@@ -11,7 +11,7 @@ export interface ChiefLeaderAppointment {
   id: string;
   eventId: string;
   candidate: ChiefLeaderCandidate;
-  status: 'Pending' | 'Active' | 'Declined';
+  status: 'Pending' | 'Active' | 'Declined' | 'Superseded' | 'Expired';
   appointedAt: string;
   appointedByUserId: string;
   acceptedAt: string | null;
@@ -23,7 +23,7 @@ export interface ChiefLeaderAppointment {
 export interface ChiefLeaderAppointmentContext {
   eventId: string;
   eventTitle: string;
-  eventStatus: 'Draft';
+  eventStatus: 'Draft' | 'Published';
   currentAppointment: ChiefLeaderAppointment | null;
   declinedHistory: ChiefLeaderAppointment[];
   candidates: ChiefLeaderCandidate[];

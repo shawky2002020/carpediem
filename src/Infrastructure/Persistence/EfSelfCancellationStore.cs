@@ -74,7 +74,8 @@ public sealed class EfSelfCancellationStore(
             CancelledAt: assignment.CancelledAt,
             CancellationReason: assignment.CancellationReason,
             IsWindowOpen: isWindowOpen,
-            Version: Convert.ToBase64String(assignment.RowVersion));
+            Version: Convert.ToBase64String(assignment.RowVersion),
+            PickupDetails: eventItem.PickupDetails);
     }
 
     public async Task<SelfCancellationResult> CancelAssignmentAsync(

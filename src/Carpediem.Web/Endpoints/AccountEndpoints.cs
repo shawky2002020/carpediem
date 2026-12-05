@@ -1,13 +1,18 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Security.Claims;
 using Carpediem.Infrastructure.Audit;
 using Carpediem.Infrastructure.Persistence;
 using Carpediem.Modules.Identity.Authorization;
 using Carpediem.Modules.Identity.Domain;
 using Carpediem.Web.Errors;
+using Carpediem.Web.Profiles;
+using Carpediem.Web.Security;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 namespace Carpediem.Web.Endpoints;
 
@@ -18,6 +23,7 @@ public static class AccountEndpoints
         endpoints.MapPost("/api/accounts/register", RegisterAsync)
             .WithTags("Accounts")
             .WithName("RegisterLeader")
+            .Accepts<RegistrationForm>("multipart/form-data", "application/json")
             .RequireRateLimiting("public-registration")
             .WithMetadata(new RequireAntiforgeryTokenAttribute())
             .Produces(202);
@@ -42,11 +48,29 @@ public static class AccountEndpoints
     }
 
     private static async Task<IResult> RegisterAsync(
-        RegisterRequest request, HttpContext context, IAntiforgery antiforgery,
+        HttpContext context, IAntiforgery antiforgery,
         UserManager<CarpediemUser> users, RoleManager<IdentityRole<Guid>> roles,
-        CarpediemDbContext db, TimeProvider clock)
+        CarpediemDbContext db, TimeProvider clock, IConfiguration configuration)
     {
         if (!await ValidAntiforgeryAsync(context, antiforgery)) return BadAntiforgery(context);
+        RegisterRequest? request;
+        ProfileInput? profile = null;
+        NormalizedPhoto? photo = null;
+        if (context.Request.HasFormContentType)
+        {
+            try
+            {
+                var form = await context.Request.ReadFormAsync(context.RequestAborted);
+                request = new(form["userName"].ToString(), form["email"].ToString(), form["password"].ToString());
+                profile = ProfileInput.FromForm(form);
+                if (!profile.IsValid) return ApiProblemDetailsService.Problem(context, 400, "invalid_profile", "Complete your full name, phone, location, skills, languages, and applicable education details.");
+                photo = await ProfilePhotoNormalizer.NormalizeAsync(form.Files.GetFile("photo"), context.RequestAborted);
+            }
+            catch (InvalidDataException) { return ApiProblemDetailsService.Problem(context, 400, "invalid_photo", "Choose a valid JPEG, PNG, or WebP photo up to 3 MB and 16 million pixels."); }
+        }
+        else if (configuration.GetValue<bool>("ProfilePhotos:AllowLegacyRegistration") && !ProfilePhotoRequirementMiddleware.IsEnforced(configuration, clock))
+            request = await context.Request.ReadFromJsonAsync<RegisterRequest>(context.RequestAborted);
+        else return ApiProblemDetailsService.Problem(context, 400, "invalid_registration", "Submit all profile details and a photo using multipart form data.");
         if (request is null || string.IsNullOrWhiteSpace(request.UserName) ||
             string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return ApiProblemDetailsService.Problem(context, 400, "invalid_registration", "Username, email, and password are required.");
@@ -66,31 +90,63 @@ public static class AccountEndpoints
                 return ApiProblemDetailsService.Problem(context, 503, "registration_unavailable", "Registration is temporarily unavailable.");
         }
 
-        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        try
         {
-            await using var transaction = await db.Database.BeginTransactionAsync();
-            var user = new CarpediemUser
+            var nameResource = RegistrationResource("name", users.NormalizeName(userName) ?? userName);
+            var emailResource = RegistrationResource("email", users.NormalizeEmail(email) ?? email);
+            return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
-                Id = Guid.NewGuid(), UserName = userName, Email = email,
-                IsActive = false, EmailConfirmed = false,
-            };
-            var created = await users.CreateAsync(user, request.Password);
-            if (!created.Succeeded)
-            {
-                if (created.Errors.All(error => error.Code is "DuplicateUserName" or "DuplicateEmail"))
-                    return RegistrationAccepted();
-                return ApiProblemDetailsService.Problem(context, 400, "invalid_registration",
-                    "Registration details did not meet account requirements.");
-            }
-            var assigned = await users.AddToRoleAsync(user, CarpediemRoles.Leader);
-            if (!assigned.Succeeded)
-                return ApiProblemDetailsService.Problem(context, 503, "registration_unavailable", "Registration is temporarily unavailable.");
-            db.AuditLogs.Add(AuditLog.AccountRegistrationRequested(user.Id, clock.GetUtcNow()));
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+                db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(context.RequestAborted);
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    DECLARE @lock int;
+                    EXEC @lock = sys.sp_getapplock @Resource={nameResource}, @LockMode='Exclusive',
+                        @LockOwner='Transaction', @LockTimeout=15000;
+                    IF @lock < 0 THROW 51000, 'Could not lock registration.', 1;
+                    EXEC @lock = sys.sp_getapplock @Resource={emailResource}, @LockMode='Exclusive',
+                        @LockOwner='Transaction', @LockTimeout=15000;
+                    IF @lock < 0 THROW 51000, 'Could not lock registration.', 1;
+                    """, context.RequestAborted);
+                var user = new CarpediemUser
+                {
+                    Id = Guid.NewGuid(), UserName = userName, Email = email,
+                    IsActive = false, EmailConfirmed = false,
+                };
+                var created = await users.CreateAsync(user, request.Password);
+                if (!created.Succeeded)
+                {
+                    if (created.Errors.All(error => error.Code is "DuplicateUserName" or "DuplicateEmail"))
+                        return RegistrationAccepted();
+                    return ApiProblemDetailsService.Problem(context, 400, "invalid_registration",
+                        "Registration details did not meet account requirements.");
+                }
+                var assigned = await users.AddToRoleAsync(user, CarpediemRoles.Leader);
+                if (!assigned.Succeeded)
+                    return ApiProblemDetailsService.Problem(context, 503, "registration_unavailable", "Registration is temporarily unavailable.");
+                if (profile is not null && photo is not null)
+                {
+                    var registrationProfile = new LeaderProfile { UserId = user.Id };
+                    profile.Apply(registrationProfile);
+                    db.Set<LeaderProfile>().Add(registrationProfile);
+                    db.Set<ProfilePhoto>().Add(new ProfilePhoto { UserId = user.Id, Content = photo.Content,
+                        MediaType = photo.MediaType, Width = photo.Width, Height = photo.Height, UpdatedAt = clock.GetUtcNow() });
+                }
+                db.AuditLogs.Add(AuditLog.AccountRegistrationRequested(user.Id, clock.GetUtcNow()));
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return RegistrationAccepted();
+            });
+        }
+        catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            // Concurrent valid retries preserve the first atomic registration and its generic response.
             return RegistrationAccepted();
-        });
+        }
     }
+
+    private static string RegistrationResource(string field, string identifier) =>
+        "carpediem:registration:" + field + ":" +
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identifier)));
 
     private static Task<IResult> ApproveAsync(
         Guid userId, HttpContext context, IAntiforgery antiforgery,
@@ -119,6 +175,11 @@ public static class AccountEndpoints
         {
             await using var transaction = await db.Database.BeginTransactionAsync();
             user.IsActive = active;
+            if (active)
+            {
+                var profile = await db.Set<LeaderProfile>().SingleOrDefaultAsync(x => x.UserId == user.Id);
+                if (profile is not null && profile.JoinedAt is null) { profile.JoinedAt = clock.GetUtcNow(); profile.Version = Guid.NewGuid(); }
+            }
             var updated = await users.UpdateAsync(user);
             if (!updated.Succeeded) return UpdateFailed(context, updated, "Account could not be updated.");
             var sessionUpdate = await users.UpdateSecurityStampAsync(user);
@@ -212,6 +273,9 @@ public static class AccountEndpoints
     { message = "Registration received. An Admin must approve the account before sign-in." });
 
     private sealed record RegisterRequest(string UserName, string Email, string Password);
+    public sealed record RegistrationForm(string UserName, string Email, string Password, string FullName,
+        string Phone, string Location, string? School, bool SchoolNotApplicable, string? University,
+        bool UniversityNotApplicable, string Skills, string Languages, IFormFile Photo);
     private sealed record SetRolesRequest(string[] Roles);
     private sealed record AccountStateResponse(Guid UserId, bool IsActive);
     private sealed record AccountRolesResponse(Guid UserId, string[] Roles);

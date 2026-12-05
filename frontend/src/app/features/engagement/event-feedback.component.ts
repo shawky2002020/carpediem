@@ -5,7 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
 
-interface LeaderOption { userId: string; userName: string; }
+interface LeaderOption { userId: string; userName: string; alreadyRated?: boolean; }
 interface Rating { id: string; kind: string; leaderUserId: string | null; rating: number; comment: string | null; }
 interface FeedbackContext { eventId: string; eventTitle: string; canRateEvent: boolean; canRateLeaders: boolean; leaders: LeaderOption[]; ownFeedback: Rating[]; }
 
@@ -65,15 +65,22 @@ interface FeedbackContext { eventId: string; eventTitle: string; canRateEvent: b
         </form>
       }
       @if (info.canRateLeaders) {
+        @if (info.leaders.length && allLeadersRated(info)) {
+          <p role="status">Everyone on this roster has been rated.</p>
+        }
         @for (leader of info.leaders; track leader.userId) {
-          @if (!rated(leader.userId, info)) {
+          @if (!leader.alreadyRated && !rated(leader.userId, info)) {
             <form class="feedback-form" (submit)="submit($event, leader.userId)">
               <h2>Rate {{ leader.userName }}</h2>
               <ng-container [ngTemplateOutlet]="ratingScale" [ngTemplateOutletContext]="{ $implicit: leader.userName }" />
               <div class="field">
                 <label [for]="'comment-' + leader.userId">Comment (optional)</label>
-                <textarea [id]="'comment-' + leader.userId" name="comment" maxlength="500" ></textarea>
+                <textarea [id]="'comment-' + leader.userId" name="comment" maxlength="500"></textarea>
               </div>
+              <label class="share-rating-comment">
+                <input type="checkbox" name="shareCommentWithLeader">
+                Share this comment with {{ leader.userName }}
+              </label>
               <button type="submit" class="cd-btn cd-btn--primary" [disabled]="saving()">
                 {{ saving() ? 'Submitting…' : 'Submit rating' }}
               </button>
@@ -113,6 +120,9 @@ export class EventFeedbackComponent implements OnInit {
   protected rated(leaderId: string | null, info: FeedbackContext): boolean {
     return info.ownFeedback.some(item => item.leaderUserId === leaderId);
   }
+  protected allLeadersRated(info: FeedbackContext): boolean {
+    return info.leaders.every(leader => leader.alreadyRated || this.rated(leader.userId, info));
+  }
   protected load(): void {
     this.loading.set(true);
     this.error.set('');
@@ -128,7 +138,9 @@ export class EventFeedbackComponent implements OnInit {
     this.error.set(''); this.success.set(''); this.saving.set(true);
     const path = leaderId ? `leaders/${leaderId}` : 'event';
     this.http.post(`/api/events/${this.eventId}/feedback/${path}`, {
-      rating: Number(data.get('rating')), comment: String(data.get('comment') ?? ''),
+      rating: Number(data.get('rating')),
+      comment: String(data.get('comment') ?? ''),
+      shareCommentWithLeader: !!leaderId && data.has('shareCommentWithLeader'),
     }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => { this.success.set('Rating submitted.'); this.load(); },
       error: err => this.error.set(toApiProblem(err, 'Rating could not be submitted.').title),

@@ -13,7 +13,8 @@ public sealed record ChiefLeaderResponseView(
     DateTimeOffset AppointedAt,
     DateTimeOffset? AcceptedAt,
     DateTimeOffset? DeclinedAt,
-    byte[] Version);
+    byte[] Version,
+    string EventStatus = "Draft");
 
 public enum ChiefLeaderDecision { Accept, Decline }
 

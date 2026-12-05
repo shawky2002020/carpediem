@@ -25,7 +25,7 @@ public sealed class ChiefLeaderAppointmentFailureTests(SqlServerFixture sqlServe
     }
 
     [Fact]
-    public async Task NonDraftEventIsConflict()
+    public async Task CompletedEventIsConflict()
     {
         await using var harness = await DraftApiTestHarness.StartAsync(sqlServer);
         var eventId = await harness.CreateDefaultDraftAsync();
@@ -33,7 +33,7 @@ public sealed class ChiefLeaderAppointmentFailureTests(SqlServerFixture sqlServe
         await using (var scope = harness.Factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CarpediemDbContext>();
-            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [events].[Events] SET [Status] = 'Published' WHERE [Id] = {eventId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [events].[Events] SET [Status] = 'Completed' WHERE [Id] = {eventId}");
         }
 
         var response = await harness.AppointAsync(eventId, candidateId, Guid.NewGuid());

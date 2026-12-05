@@ -1,5 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
 import { SessionService } from '../auth/session.service';
 
 export interface ApiProblem {
@@ -37,11 +39,18 @@ const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionService);
+  const router = inject(Router);
   const headers: Record<string, string> = {
     'X-Correlation-ID': globalThis.crypto.randomUUID(),
   };
   const token = session.antiforgeryToken();
   if (!safeMethods.has(request.method) && token) headers['X-XSRF-TOKEN'] = token;
 
-  return next(request.clone({ withCredentials: true, setHeaders: headers }));
+  return next(request.clone({ withCredentials: true, setHeaders: headers })).pipe(catchError(failure => {
+    if (failure?.error?.code === 'profile_photo_required') {
+      session.requirePhotoSetup();
+      void router.navigate(['/profile/setup']);
+    }
+    return throwError(() => failure);
+  }));
 };

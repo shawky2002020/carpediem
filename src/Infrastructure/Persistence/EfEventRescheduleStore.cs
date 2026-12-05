@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Carpediem.Modules.Notifications.Domain;
 using Carpediem.Infrastructure.Audit;
 using Carpediem.Modules.Events.Application.Reschedule;
 using Carpediem.Modules.Events.Domain.ChiefLeaderAssignments;
@@ -24,7 +26,9 @@ public sealed class EfEventRescheduleStore(
         byte[] expectedVersion,
         Guid actorUserId,
         Guid correlationId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? location = null,
+        string? pickupDetails = null)
     {
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
@@ -55,6 +59,8 @@ public sealed class EfEventRescheduleStore(
                 throw new ArgumentException("New end time must be after the new start time.", nameof(newEndDateTime));
             }
 
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
             var eventItem = await db.Events
                 .Include(e => e.StaffingCycles)
                 .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken)
@@ -77,6 +83,8 @@ public sealed class EfEventRescheduleStore(
 
             var previousStart = eventItem.StartDateTime;
             var previousEnd = eventItem.EndDateTime;
+            var previousLocation = eventItem.Location;
+            var previousPickup = eventItem.PickupDetails;
 
             var currentCycle = eventItem.StaffingCycles.Single(c => c.IsCurrent);
 
@@ -87,7 +95,8 @@ public sealed class EfEventRescheduleStore(
                 .ToListAsync(cancellationToken);
 
             var activeChiefLeaderUserIds = await db.ChiefLeaderAssignments.AsNoTracking()
-                .Where(a => a.EventId == eventId && a.Status == ChiefLeaderAssignmentStatus.Active)
+                .Where(a => a.EventId == eventId && (a.Status == ChiefLeaderAssignmentStatus.Active ||
+                    a.Status == ChiefLeaderAssignmentStatus.Pending))
                 .Select(a => a.ChiefLeaderUserId)
                 .ToListAsync(cancellationToken);
 
@@ -102,15 +111,27 @@ public sealed class EfEventRescheduleStore(
                 .Distinct()
                 .ToList();
 
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-
             var nextCycle = eventItem.Reschedule(newStartDateTime, newEndDateTime, actorUserId, now);
+
+            var rosterPreserved = nextCycle.Id == currentCycle.Id;
+            eventItem.UpdateLogistics(location, pickupDetails);
 
             db.Entry(eventItem).Property(item => item.RowVersion).OriginalValue = expectedVersion;
 
+            var logisticsPayload = JsonSerializer.Serialize(new { eventTitle = eventItem.Title,
+                changeKind = "LogisticsUpdated", rosterPreserved = true,
+                location = eventItem.Location, pickupDetails = eventItem.PickupDetails,
+                newStart = newStartDateTime.ToString("O"), newEnd = newEndDateTime.ToString("O") });
+            if (logisticsPayload.Length > 500)
+                logisticsPayload = JsonSerializer.Serialize(new { eventId, changeKind = "LogisticsUpdated",
+                    rosterPreserved = true, newStart = newStartDateTime.ToString("O") });
+
             foreach (var recipientId in distinctRecipientIds)
             {
-                var notification = notificationWriter.StageEventRescheduled(
+                var notification = rosterPreserved
+                    ? InPlatformNotification.EventRescheduled(recipientId, eventId, now,
+                        logisticsPayload)
+                    : notificationWriter.StageEventRescheduled(
                     recipientId,
                     eventId,
                     eventItem.Title,
@@ -136,6 +157,11 @@ public sealed class EfEventRescheduleStore(
                 trimmedJustification);
 
             db.AuditLogs.Add(audit);
+            db.AuditLogs.Add(AuditLog.Create(actorUserId, "EventLogisticsUpdated", eventId,
+                correlationId, now,
+                JsonSerializer.Serialize(new { location = previousLocation, pickupDetails = previousPickup }),
+                JsonSerializer.Serialize(new { location = eventItem.Location, pickupDetails = eventItem.PickupDetails }),
+                mandatoryReason: trimmedJustification));
 
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -152,7 +178,9 @@ public sealed class EfEventRescheduleStore(
                 nextCycle.CycleNumber,
                 eventItem.RowVersion,
                 now,
-                distinctRecipientIds.Count);
+                distinctRecipientIds.Count,
+                eventItem.PickupDetails,
+                rosterPreserved);
         });
     }
 }

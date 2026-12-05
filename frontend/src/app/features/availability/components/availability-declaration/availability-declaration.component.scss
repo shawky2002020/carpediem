@@ -44,3 +44,5 @@ h2 { margin:0; font:600 clamp(1.25rem,2.8vw,1.65rem)/1.15 var(--cd-font-display)
 }
 
 .response-choice[aria-disabled=true]:not(:disabled) { cursor:wait; }
+
+.pickup-details { overflow-wrap: anywhere; white-space: pre-wrap; }

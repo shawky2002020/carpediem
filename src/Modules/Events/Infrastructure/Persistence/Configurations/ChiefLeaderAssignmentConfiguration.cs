@@ -10,7 +10,7 @@ public sealed class ChiefLeaderAssignmentConfiguration : IEntityTypeConfiguratio
     {
         builder.ToTable("ChiefLeaderAssignments", "events", table =>
         {
-            table.HasCheckConstraint("CK_ChiefLeaderAssignments_Status", "[Status] IN ('Pending','Active','Declined')");
+            table.HasCheckConstraint("CK_ChiefLeaderAssignments_Status", "[Status] IN ('Pending','Active','Declined','Superseded','Expired')");
             table.HasCheckConstraint("CK_ChiefLeaderAssignments_Source", "[AcceptanceSource] IS NULL OR [AcceptanceSource] IN ('Direct','AdminExternal')");
         });
         builder.HasKey(item => item.Id).HasName("PK_events_ChiefLeaderAssignments");
@@ -20,7 +20,11 @@ public sealed class ChiefLeaderAssignmentConfiguration : IEntityTypeConfiguratio
         builder.Property(item => item.AcceptedAt).HasColumnType("datetimeoffset");
         builder.Property(item => item.AcceptanceSource).HasColumnType("varchar(20)");
         builder.Property(item => item.DeclinedAt).HasColumnType("datetimeoffset");
+        builder.Property(item => item.EndedAt).HasColumnType("datetimeoffset");
         builder.Property(item => item.RowVersion).IsRowVersion();
+        builder.HasIndex(item => item.EventId, "PendingPerEvent").IsUnique()
+            .HasFilter("[Status] = 'Pending'")
+            .HasDatabaseName("UX_ChiefLeaderAssignments_PendingPerEvent");
         builder.HasIndex(item => item.EventId).IsUnique()
             .HasFilter("[Status] = 'Active'")
             .HasDatabaseName("UX_ChiefLeaderAssignments_ActivePerEvent");

@@ -50,6 +50,12 @@
 
   @if (account(); as current) {
     <div class="account-settings">
+      @if (current.roles.includes('Leader')) {
+        <section class="settings-section settings-row" aria-labelledby="account-profile-heading">
+          <h2 id="account-profile-heading">Leader profile</h2>
+          <a class="cd-btn cd-btn--secondary" [routerLink]="['/admin/leaders', current.userId, 'profile']">View profile and photo</a>
+        </section>
+      }
       <section class="settings-section" aria-labelledby="account-roles-heading">
         <div class="settings-row">
           <div class="settings-label">

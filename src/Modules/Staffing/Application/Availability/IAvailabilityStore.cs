@@ -9,7 +9,7 @@ public record DeclareAvailabilityCommand(
     byte[]? RowVersion,
     Guid CorrelationId);
 
-public sealed record PublishedEventItinerary(string Title, string Location, DateTimeOffset StartDateTime, DateTimeOffset EndDateTime);
+public sealed record PublishedEventItinerary(string Title, string Location, DateTimeOffset StartDateTime, DateTimeOffset EndDateTime, string? PickupDetails = null);
 
 public record MyAvailabilityDto(
     Guid EventId,

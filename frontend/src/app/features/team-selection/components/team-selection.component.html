@@ -110,8 +110,16 @@
                     <a
                       class="history-link"
                       [routerLink]="['/events', effectiveEventId(), 'leaders', candidate.userId, 'history']"
-                      [attr.aria-label]="'View history for ' + candidate.userName"
-                    >View history</a>
+                      [attr.aria-label]="'View profile and history for ' + candidate.userName"
+                    >View profile</a>
+                    @if (ctx.canInvite) {
+                      <button type="button" class="cd-btn cd-btn--subtle"
+                        [disabled]="invitingId() !== null || isInvited(candidate.userId)"
+                        [attr.aria-label]="(isInvited(candidate.userId) ? 'Invitation sent to ' : 'Invite ') + candidate.userName"
+                        (click)="invite(candidate)">
+                        {{ isInvited(candidate.userId) ? 'Invited' : invitingId() === candidate.userId ? 'Sending…' : 'Invite' }}
+                      </button>
+                    }
                     <button
                       type="button"
                       class="btn-select cd-btn cd-btn--primary"
@@ -169,8 +177,16 @@
                     <a
                       class="history-link"
                       [routerLink]="['/events', effectiveEventId(), 'leaders', candidate.userId, 'history']"
-                      [attr.aria-label]="'View history for ' + candidate.userName"
-                    >View history</a>
+                      [attr.aria-label]="'View profile and history for ' + candidate.userName"
+                    >View profile</a>
+                    @if (ctx.canInvite) {
+                      <button type="button" class="cd-btn cd-btn--subtle"
+                        [disabled]="invitingId() !== null || isInvited(candidate.userId)"
+                        [attr.aria-label]="(isInvited(candidate.userId) ? 'Invitation sent to ' : 'Invite ') + candidate.userName"
+                        (click)="invite(candidate)">
+                        {{ isInvited(candidate.userId) ? 'Invited' : invitingId() === candidate.userId ? 'Sending…' : 'Invite' }}
+                      </button>
+                    }
                     <button
                       type="button"
                       class="btn-direct-assign cd-btn cd-btn--secondary"
@@ -214,8 +230,8 @@
                 <a
                   class="history-link"
                   [routerLink]="['/events', effectiveEventId(), 'leaders', member.userId, 'history']"
-                  [attr.aria-label]="'View history for ' + member.userName"
-                >View history</a>
+                  [attr.aria-label]="'View profile and history for ' + member.userName"
+                >View profile</a>
               </li>
             }
           </ul>

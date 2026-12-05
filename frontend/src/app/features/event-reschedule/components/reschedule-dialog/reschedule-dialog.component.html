@@ -1,6 +1,6 @@
 <section class="event-action-page" aria-labelledby="reschedule-dialog-title">
     <div class="cd-reschedule-header">
-      <h1 id="reschedule-dialog-title">Reschedule Event</h1>
+      <h1 id="reschedule-dialog-title">Event logistics</h1>
       <p class="cd-reschedule-subtitle" *ngIf="eventTitle">
         <strong>{{ eventTitle }}</strong>
       </p>
@@ -8,7 +8,7 @@
 
     <div class="cd-notice cd-notice--warning" role="note">
       <p>
-        Rescheduling archives the current availability responses and team selection. A new staffing cycle opens for the new date.
+        Changes within the same Cairo start and end dates keep the roster and availability. Changing either date opens a new staffing cycle.
       </p>
     </div>
 
@@ -34,94 +34,104 @@
       {{ successMessage() }}
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="submitReschedule()" class="cd-reschedule-form" novalidate>
-      <div class="cd-form-group">
-        <label for="newStartDateTime" class="cd-form-label">
-          New Start Date & Time (UTC) <span class="cd-required">*</span>
-        </label>
-        <input
-          id="newStartDateTime"
-          type="datetime-local"
-          class="cd-form-input"
-          formControlName="newStartDateTime"
-          [attr.aria-invalid]="(form.get('newStartDateTime')?.invalid && form.get('newStartDateTime')?.touched) ? 'true' : null"
-          [attr.aria-describedby]="(form.get('newStartDateTime')?.invalid && form.get('newStartDateTime')?.touched) ? 'start-time-error' : null"
-        />
-        <span
-          *ngIf="form.get('newStartDateTime')?.invalid && form.get('newStartDateTime')?.touched"
-          id="start-time-error"
-          class="cd-form-error"
-          role="alert"
-        >
-          Valid new start date and time is required.
-        </span>
-      </div>
+    @if (currentVersion && !loadingContext()) {
+      <form [formGroup]="form" (ngSubmit)="submitReschedule()" class="cd-reschedule-form" novalidate>
+        <div class="cd-form-group">
+          <label for="newStartDateTime" class="cd-form-label">
+            New Start Date & Time (UTC) <span class="cd-required">*</span>
+          </label>
+          <input
+            id="newStartDateTime"
+            type="datetime-local"
+            class="cd-form-input"
+            formControlName="newStartDateTime"
+            [attr.aria-invalid]="(form.get('newStartDateTime')?.invalid && form.get('newStartDateTime')?.touched) ? 'true' : null"
+            [attr.aria-describedby]="(form.get('newStartDateTime')?.invalid && form.get('newStartDateTime')?.touched) ? 'start-time-error' : null"
+          />
+          <span
+            *ngIf="form.get('newStartDateTime')?.invalid && form.get('newStartDateTime')?.touched"
+            id="start-time-error"
+            class="cd-form-error"
+            role="alert"
+          >
+            Valid new start date and time is required.
+          </span>
+        </div>
 
-      <div class="cd-form-group">
-        <label for="newEndDateTime" class="cd-form-label">
-          New End Date & Time (UTC) <span class="cd-required">*</span>
-        </label>
-        <input
-          id="newEndDateTime"
-          type="datetime-local"
-          class="cd-form-input"
-          formControlName="newEndDateTime"
-          [attr.aria-invalid]="(form.get('newEndDateTime')?.invalid && form.get('newEndDateTime')?.touched) ? 'true' : null"
-          [attr.aria-describedby]="(form.get('newEndDateTime')?.invalid && form.get('newEndDateTime')?.touched) ? 'end-time-error' : null"
-        />
-        <span
-          *ngIf="form.get('newEndDateTime')?.invalid && form.get('newEndDateTime')?.touched"
-          id="end-time-error"
-          class="cd-form-error"
-          role="alert"
-        >
-          Valid new end date and time is required.
-        </span>
-      </div>
+        <div class="cd-form-group">
+          <label for="newEndDateTime" class="cd-form-label">
+            New End Date & Time (UTC) <span class="cd-required">*</span>
+          </label>
+          <input
+            id="newEndDateTime"
+            type="datetime-local"
+            class="cd-form-input"
+            formControlName="newEndDateTime"
+            [attr.aria-invalid]="(form.get('newEndDateTime')?.invalid && form.get('newEndDateTime')?.touched) ? 'true' : null"
+            [attr.aria-describedby]="(form.get('newEndDateTime')?.invalid && form.get('newEndDateTime')?.touched) ? 'end-time-error' : null"
+          />
+          <span
+            *ngIf="form.get('newEndDateTime')?.invalid && form.get('newEndDateTime')?.touched"
+            id="end-time-error"
+            class="cd-form-error"
+            role="alert"
+          >
+            Valid new end date and time is required.
+          </span>
+        </div>
 
-      <div class="cd-form-group">
-        <label for="justification" class="cd-form-label">
-          Administrative Justification <span class="cd-required">*</span>
-        </label>
-        <textarea
-          id="justification"
-          class="cd-form-textarea"
-          rows="3"
-          formControlName="justification"
-          placeholder="State the reason for rescheduling (10–500 characters)..."
-          [attr.aria-invalid]="(form.get('justification')?.invalid && form.get('justification')?.touched) ? 'true' : null"
-          [attr.aria-describedby]="(form.get('justification')?.invalid && form.get('justification')?.touched) ? 'justification-error' : null"
-        ></textarea>
-        <span
-          *ngIf="form.get('justification')?.invalid && form.get('justification')?.touched"
-          id="justification-error"
-          class="cd-form-error"
-          role="alert"
-        >
-          Justification must be between 10 and 500 characters.
-        </span>
-      </div>
+        <div class="cd-form-group">
+          <label for="location" class="cd-form-label">Location</label>
+          <input id="location" class="cd-form-input" formControlName="location" maxlength="1000" />
+        </div>
+        <div class="cd-form-group">
+          <label for="pickupDetails" class="cd-form-label">Pickup or meeting details</label>
+          <textarea id="pickupDetails" class="cd-form-textarea" formControlName="pickupDetails" maxlength="1000" rows="3"></textarea>
+        </div>
+        <div class="cd-form-group">
+          <label for="justification" class="cd-form-label">
+            Administrative Justification <span class="cd-required">*</span>
+          </label>
+          <textarea
+            id="justification"
+            class="cd-form-textarea"
+            rows="3"
+            formControlName="justification"
+            placeholder="State the reason for the changes (10–500 characters)..."
+            [attr.aria-invalid]="(form.get('justification')?.invalid && form.get('justification')?.touched) ? 'true' : null"
+            [attr.aria-describedby]="(form.get('justification')?.invalid && form.get('justification')?.touched) ? 'justification-error' : null"
+          ></textarea>
+          <span
+            *ngIf="form.get('justification')?.invalid && form.get('justification')?.touched"
+            id="justification-error"
+            class="cd-form-error"
+            role="alert"
+          >
+            Justification must be between 10 and 500 characters.
+          </span>
+        </div>
 
-      <div class="cd-reschedule-actions">
-        <button
-          type="button"
-          class="cd-btn cd-btn--secondary cd-button cd-button--secondary"
-          (click)="cancel()"
-          [disabled]="isSubmitting()"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          class="cd-btn cd-btn--primary cd-button cd-button--primary"
-          [disabled]="isSubmitting() || !currentVersion || !!successMessage()"
-        >
-          {{ isSubmitting() ? 'Rescheduling...' : 'Confirm Reschedule' }}
-        </button>
-      </div>
-    </form>
+        <div class="cd-reschedule-actions">
+          <button
+            type="button"
+            class="cd-btn cd-btn--secondary cd-button cd-button--secondary"
+            (click)="cancel()"
+            [disabled]="isSubmitting()"
+          >
+            {{ successMessage() ? 'Done' : 'Cancel' }}
+          </button>
+          <button
+            type="submit"
+            class="cd-btn cd-btn--primary cd-button cd-button--primary"
+            [disabled]="isSubmitting() || !currentVersion || !!successMessage()"
+          >
+            {{ isSubmitting() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    }
 
     <div role="status" aria-live="polite" class="cd-visually-hidden cd-sr-only">
-      {{ liveStatus() }}
+      {{ !errorMessage() && !successMessage() ? liveStatus() : '' }}
     </div>
 </section>

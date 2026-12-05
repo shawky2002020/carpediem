@@ -8,6 +8,7 @@ export interface MyAssignmentResponse {
   startDateTime: string;
   endDateTime: string;
   location: string;
+  pickupDetails?: string | null;
   status: 'Active' | 'Cancelled';
   assignedAt: string;
   cancelledAt: string | null;

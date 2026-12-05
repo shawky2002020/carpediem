@@ -1,18 +1,18 @@
 @use '../field-pages' as field;
 .leader-history { max-inline-size: 61rem; margin-inline:auto; }
 .back-link { margin-block-end: var(--cd-space-3); }
-.profile-header { margin-block-end: var(--cd-space-6); }
-.profile-header h1 { @include field.title; }
-
-.profile-summary {
-  padding: clamp(var(--cd-space-4), 3vw, var(--cd-space-6));
-  border-radius: var(--cd-radius-panel);
-  background: var(--cd-brand-rail);
-  color: var(--cd-brand-on-rail);
-  margin-block-end: var(--cd-space-8);
-
-  h2 { color: inherit; margin-block-end: var(--cd-space-5); }
+.profile-header, .profile-summary, .profile-identity, .history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cd-space-3);
 }
+
+.profile-header, .profile-summary { justify-content: space-between; }
+.profile-header { margin-block-end: var(--cd-space-6); }
+.profile-header h1 { @include field.title; margin: 0; }
+.profile-summary { @include field.nameplate; margin-block-end: var(--cd-space-8); }
+.profile-identity h2 { margin: 0; color: inherit; overflow-wrap: anywhere; }
 
 .counts {
   display: grid;
@@ -60,14 +60,28 @@ summary {
 }
 summary:focus-visible { outline: 3px solid var(--cd-focus-ring); outline-offset: 2px; }
 
-.history-actions { display: flex; flex-wrap: wrap; gap: var(--cd-space-2); }
 .history-error p:last-of-type { margin-block-end: var(--cd-space-3); }
-.empty-state { padding-block: var(--cd-space-4); color: var(--cd-text-secondary); }
+.empty-state, .profile-record, .profile-incident details { padding-block: var(--cd-space-3); }
+.empty-state, .profile-record time, .incident-context { color: var(--cd-text-secondary); }
+.initial, .profile-photo { inline-size: 3.65rem; block-size: 3.65rem; border-radius: 25% 25% 45% 45%; }
+.initial { display: grid; place-items: center; background: #e2edcd; color: #254b36; font: 600 2rem/1 var(--cd-font-display); }
+.profile-photo { object-fit: cover; }
+.profile-handle { margin: 0; color: var(--cd-brand-rail-muted); }
+.counts { flex: 1 1 21rem; max-inline-size: 29rem; }
+.counts div { padding-inline-start: .65rem; border-inline-start: 1px solid #637d6d; }
 
-.profile-summary { @include field.nameplate; display:flex; align-items:center; justify-content:space-between; gap:1.5rem; flex-wrap:wrap; }
-.profile-identity { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; }
-.profile-identity h2 { margin:0; overflow-wrap:anywhere; color:inherit; }
-.initial { display:grid; place-items:center; block-size:3.65rem; inline-size:3.45rem; background:#e2edcd; color:#254b36; border-radius:25% 25% 45% 45%; font:600 2rem/1 var(--cd-font-display); }
-.counts { flex:1 1 21rem; max-inline-size:29rem; }
-.counts div { padding-inline-start:.65rem; border-inline-start:1px solid #637d6d; }
-@media(min-width:55rem) { .event-history-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,1fr); column-gap:2rem; } .event-history-card h3,.event-date { grid-column:1; } .event-facts { grid-column:2; grid-row:1/3; margin:0; } .history-actions { grid-column:1/-1; } }
+.profile-panels { display:grid; gap:var(--cd-space-6); margin-block-end:var(--cd-space-8); }
+.profile-panel, .profile-rates { padding-block: var(--cd-space-4); }
+.profile-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--cd-space-3) var(--cd-space-4); margin:0; }
+.profile-facts dt { color:var(--cd-text-secondary); font-size:var(--cd-font-size-sm); }
+.profile-facts dd { margin:0; font-weight:var(--cd-weight-semibold); overflow-wrap:anywhere; }
+.profile-facts a { text-decoration: underline; }
+.profile-facts-wide { grid-column:1/-1; }
+.profile-rates dd { font:var(--cd-weight-semibold) 1.25rem/1.3 var(--cd-font-display); }
+.profile-records { margin-block-end:var(--cd-space-8); }
+.profile-record { display: grid; grid-template-columns: 1fr auto; gap: var(--cd-space-2); }
+.profile-record h3 { margin:0; }
+.profile-record > p, .incident-narrative { grid-column:1/-1; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.profile-record, .profile-incident { border-block-end: 1px solid var(--cd-border-default); }
+@media (min-width:46rem) { .profile-panels { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:22rem) { .profile-contact { grid-column: 1/-1; } }

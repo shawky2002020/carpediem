@@ -31,6 +31,8 @@ if (!string.IsNullOrWhiteSpace(keyPath))
 
 builder.AddCarpediemObservability();
 builder.Services.AddProblemDetails();
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+    options.MultipartBodyLengthLimit = Carpediem.Web.Profiles.ProfilePhotoNormalizer.MaxUploadBytes + 64 * 1024);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -468,6 +470,7 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<Carpediem.Web.Security.ProfilePhotoRequirementMiddleware>();
 app.UseAntiforgery();
 
 if (app.Environment.IsDevelopment())
@@ -496,6 +499,8 @@ app.MapEventRescheduleEndpoints();
 app.MapEventCompletionEndpoints();
 app.MapAttendanceEndpoints();
 app.MapLeaderHistoryEndpoints();
+app.MapProfileEndpoints();
+app.MapEventInvitationEndpoints();
 app.MapOperationalDashboardEndpoints();
 app.MapEventCancellationEndpoints();
 app.MapAccountEndpoints();
