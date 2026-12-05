@@ -8,7 +8,8 @@ import { Router } from '@angular/router';
 import { catchError, map, of, Subject, switchMap, timer } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { toApiProblem } from '../../core/http/api.interceptor';
-import { NavigationIconComponent } from '../../layout/navigation-icon.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { LoadingPlaceholderComponent } from '../../shared/components/loading-placeholder/loading-placeholder.component';
 import { AccountResultsComponent } from './account-results.component';
 import {
   AccountPage, AccountQuery, accountRoles, AccountRole, AccountSort, accountStatuses,
@@ -19,7 +20,7 @@ const initialQuery: AccountQuery = { search: '', view: 'all', roles: [], status:
 
 @Component({
   selector: 'app-account-admin',
-  imports: [ReactiveFormsModule, NavigationIconComponent, AccountResultsComponent],
+  imports: [ReactiveFormsModule, IconComponent, AccountResultsComponent, LoadingPlaceholderComponent],
   templateUrl: './account-admin.component.html',
   styleUrl: './account-admin.component.scss',
 })

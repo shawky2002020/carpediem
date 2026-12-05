@@ -8,27 +8,27 @@
 
   <div class="query-tools">
     <div class="search-field">
-      <app-navigation-icon name="search" />
+      <app-icon name="search" />
       <label class="cd-visually-hidden" for="account-search">Search name or email</label>
       <input #searchInput id="account-search" type="search" placeholder="Search name or email" maxlength="256"
         autocomplete="off" [formControl]="search" />
       @if (search.value) {
         <button type="button" class="icon-button" aria-label="Clear search" (click)="clearSearch(searchInput)">
-          <app-navigation-icon name="close" />
+          <app-icon name="close" />
         </button>
       }
     </div>
     <button type="button" id="account-filters" class="filter-button" aria-haspopup="dialog" (click)="openFilters(filters)">
-      <app-navigation-icon name="filters" />
+      <app-icon name="filters" />
       Filters
       @if (filterCount()) { <span class="filter-count">{{ filterCount() }}</span> }
     </button>
   </div>
 
   <div class="view-switch" role="group" aria-label="Account view">
-    <button type="button" [attr.aria-pressed]="query().view === 'all'" (click)="selectView('all')">All accounts</button>
+    <button type="button" [attr.aria-pressed]="query().view === 'all'" (click)="selectView('all')"><app-icon name="accounts" size="xs" /> All accounts</button>
     <button type="button" [attr.aria-pressed]="query().view === 'review'" (click)="selectView('review')">
-      Registration review
+      <app-icon name="addPerson" size="xs" /> Registration review
       @if (page(); as data) {
         @if (!loading() && !error()) {
           <span class="review-count" aria-hidden="true">{{ data.reviewCount }}</span>
@@ -42,13 +42,13 @@
     <div class="applied-filters" role="group" aria-label="Applied filters">
       @for (role of query().roles; track role) {
         <button type="button" class="filter-chip" [attr.aria-label]="'Remove ' + roleLabel(role) + ' filter'"
-          (click)="removeRole(role)">{{ roleLabel(role) }} <app-navigation-icon name="close" /></button>
+          (click)="removeRole(role)">{{ roleLabel(role) }} <app-icon name="close" size="xs" /></button>
       }
       @if (query().status; as status) {
         <button type="button" class="filter-chip" [attr.aria-label]="'Remove ' + statusLabels[status] + ' filter'"
-          (click)="clearStatus()">{{ statusLabels[status] }} <app-navigation-icon name="close" /></button>
+          (click)="clearStatus()">{{ statusLabels[status] }} <app-icon name="close" size="xs" /></button>
       }
-      <button type="button" class="clear-filters" (click)="clearFilters()">Clear filters</button>
+      <button type="button" class="clear-filters cd-action-link" (click)="clearFilters()"><app-icon name="refresh" size="xs" /> Clear filters</button>
     </div>
   }
 
@@ -63,7 +63,7 @@
       }
     </h2>
     <div class="sort-field">
-      <label for="account-sort">Sort</label>
+      <label class="cd-icon-label" for="account-sort"><app-icon name="filters" size="xs" /> Sort</label>
       <select id="account-sort" (change)="selectSort($event)">
         @if (query().view === 'review') {
           <option value="oldest" [selected]="query().sort === 'oldest'">Oldest request first</option>
@@ -78,21 +78,26 @@
   @if (error()) {
     <div class="cd-alert cd-alert--error result-error" role="alert">
       <p>{{ error() }}</p>
-      <button class="cd-btn cd-btn--secondary" type="button" (click)="reload()">Try again</button>
+      <button class="cd-btn cd-btn--secondary" type="button" (click)="reload()"><app-icon name="refresh" size="xs" /> Try again</button>
     </div>
   }
 
-  <app-account-results [page]="page()" [loading]="loading()" [failed]="!!error()"
-    [view]="query().view" [detailNavigation]="detailNavigation"
-    (pageChange)="changePage($event)" (queryReset)="resetQuery()"
-    (accountOpen)="rememberPosition($event.event, $event.accountId)" />
+  <div class="cd-results-frame">
+    @if (loading() && !page()) {
+      <app-loading-placeholder />
+    }
+    <app-account-results [page]="page()" [loading]="loading()" [failed]="!!error()"
+      [view]="query().view" [detailNavigation]="detailNavigation"
+      (pageChange)="changePage($event)" (queryReset)="resetQuery()"
+      (accountOpen)="rememberPosition($event.event, $event.accountId)" />
+  </div>
 </section>
 <dialog #filters class="account-filter-dialog" aria-labelledby="account-filter-title">
   <form (submit)="$event.preventDefault(); applyFilters(filters)">
     <header class="filter-header">
-      <h2 id="account-filter-title">Filters</h2>
+      <h2 id="account-filter-title" class="cd-icon-label"><app-icon name="filters" /> Filters</h2>
       <button type="button" class="icon-button" aria-label="Close filters" (click)="filters.close()" autofocus>
-        <app-navigation-icon name="close" />
+        <app-icon name="close" />
       </button>
     </header>
     <fieldset>
@@ -122,8 +127,11 @@
       </fieldset>
     }
     <footer class="filter-actions">
-      <button type="button" class="cd-btn cd-btn--secondary" (click)="filters.close()">Cancel</button>
-      <button type="submit" class="cd-btn cd-btn--primary">Apply filters</button>
+      <button type="button" class="reset-options cd-action-link" (click)="filterRoles.set([]); filterStatus.set('')">
+        <app-icon name="refresh" size="xs" /> Reset choices
+      </button>
+      <button type="button" class="cd-btn cd-btn--secondary" (click)="filters.close()"><app-icon name="close" size="xs" /> Cancel</button>
+      <button type="submit" class="cd-btn cd-btn--primary"><app-icon name="filters" size="xs" /> Apply filters</button>
     </footer>
   </form>
 </dialog>

@@ -1,3 +1,5 @@
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { LoadingPlaceholderComponent } from '../../../../shared/components/loading-placeholder/loading-placeholder.component';
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, Input, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -20,7 +22,7 @@ const timestamp = cairo({ dateStyle: 'medium', timeStyle: 'short' });
 
 @Component({
   selector: 'app-availability-declaration',
-  imports: [RouterLink],
+  imports: [IconComponent, LoadingPlaceholderComponent, RouterLink],
   templateUrl: './availability-declaration.component.html',
   styleUrl: './availability-declaration.component.scss',
 })

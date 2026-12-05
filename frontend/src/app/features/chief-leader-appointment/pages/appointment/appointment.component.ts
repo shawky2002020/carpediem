@@ -1,3 +1,5 @@
+import { LoadingPlaceholderComponent } from '../../../../shared/components/loading-placeholder/loading-placeholder.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { Component, HostListener, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule, ValidationErrors, ValidatorFn } from '@angular/forms';
@@ -10,7 +12,7 @@ import {
 
 @Component({
   selector: 'app-chief-leader-appointment',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [LoadingPlaceholderComponent, IconComponent, RouterLink, ReactiveFormsModule],
   templateUrl: './appointment.component.html',
   styleUrl: './appointment.component.scss',
 })

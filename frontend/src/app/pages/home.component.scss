@@ -6,6 +6,11 @@
   color: #193729;
 }
 .welcome-copy { align-self: center; padding: clamp(1.5rem, 5vw, 5.25rem); }
+.welcome-purpose {
+  margin-block-end: var(--cd-space-4);
+  color: var(--cd-action-primary);
+  font-weight: var(--cd-weight-semibold);
+}
 .welcome-copy h1 {
   max-inline-size: 10ch;
   margin: 0;
@@ -16,9 +21,7 @@
   letter-spacing: -.027em;
 }
 .welcome-copy p { color: #465749; max-inline-size: 33ch; font-size: clamp(1.04rem, 1.55vw, 1.23rem); margin: 1.4rem 0 0; }
-.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; margin-block-start: 1.75rem; }
-.welcome-actions .cd-btn { min-inline-size: 6.5rem; }
-.entry-link { display: inline-flex; align-items: center; min-block-size: 44px; text-underline-offset: .22em; font-weight: 650; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cd-space-2); margin-block-start: 1.75rem; }
 .welcome-brand { position: relative; min-block-size: clamp(10rem, 40vw, 18rem); overflow: hidden; }
 .orchard { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 54%; }
 .signature { position: absolute; right: 1.25rem; bottom: 1rem; width: clamp(4.5rem, 11vw, 8rem); height: auto; }
@@ -37,16 +40,21 @@
 .feature-art { background: url('/brand/orchard-print.webp') center 38% / cover; min-height: 6rem; }
 .feature-content { display: grid; gap: .6rem; padding: clamp(1.25rem, 2.6vw, 2.25rem); }
 .feature-content > strong { font: 600 clamp(1.85rem, 2.7vw, 2.65rem)/1.04 var(--cd-font-display); }
+.feature-icon { align-self: flex-start; margin-block-start: .12em; color: var(--cd-brand-mango); }
 .feature-content > span { max-inline-size: 32ch; }
-.feature-open { display: flex; align-items: center; gap: .6rem; margin-block-start: .6rem; text-decoration: underline; text-underline-offset: .22em; font-weight: 650; }
-.workspace-feature:hover .feature-open { color: #ffe1a5; }
+.feature-open { display: flex; align-items: center; gap: .6rem; margin-block-start: .6rem; text-decoration: underline; text-underline-offset: .22em; font-weight: 650; transition: color var(--cd-duration-fast); }
 .workspace-list { list-style: none; margin: 0; padding: 0; }
 .workspace-list li { border-top: 1px solid var(--cd-border-default); }
-.workspace-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; padding: 1.15rem .25rem; color: var(--cd-text-primary); text-decoration: none; }
+.workspace-list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem .75rem; padding: 1rem .5rem; color: var(--cd-text-primary); text-decoration: none; transition: background-color var(--cd-duration-fast); }
 .workspace-list strong { font: 600 1.4rem/1.15 var(--cd-font-display); }
-.workspace-list a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
-.workspace-list span:not(.arrow) { color: var(--cd-text-secondary); grid-column: 1; }
-.arrow { grid-row: 1; grid-column: 2; }
+.workspace-list span { color: var(--cd-text-secondary); grid-column: 2; }
+.destination-icon { grid-column: 1; grid-row: 1; color: var(--cd-action-primary); }
+.arrow { align-self: center; grid-row: 1; grid-column: 3; }
+@media (hover: hover) {
+  .workspace-feature:hover .feature-open { color: var(--cd-brand-mango); }
+  .workspace-list a:hover { background: var(--cd-bg-subtle); }
+  .workspace-list a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+}
 @media (min-width: 48rem) {
   .welcome { grid-template-columns: minmax(0, 1fr) minmax(0, .83fr); min-block-size: clamp(25rem, 38vw, 36rem); }
   .welcome-roles dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
@@ -60,5 +68,4 @@
   .welcome-brand .orchard { object-position: 50% 40%; }
   .welcome-brand .signature { right: .65rem; bottom: .6rem; padding: .45rem; width: 4.65rem; background: #103b2d; }
   .welcome-copy { padding-block: 1.5rem; }
-  .welcome-copy h1 { max-inline-size: 11ch; }
 }

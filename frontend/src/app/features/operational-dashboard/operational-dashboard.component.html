@@ -5,9 +5,9 @@
       <p>{{ session.isAdmin() ? 'Plan events, review staffing, and close out attendance.' : 'Review your events, open team rosters, and record attendance.' }}</p>
     </div>
     @if (session.isAdmin()) {
-      <a class="cd-btn cd-btn--primary" routerLink="/draft-events/new">Create draft event</a>
+      <a class="cd-btn cd-btn--primary" routerLink="/draft-events/new"><app-icon name="add" size="xs" /> Create draft event</a>
     } @else {
-      <a class="cd-btn cd-btn--secondary" routerLink="/my-appointments">My appointments</a>
+      <a class="cd-btn cd-btn--secondary" routerLink="/my-appointments"><app-icon name="appointments" size="xs" /> My appointments</a>
     }
   </header>
 
@@ -15,23 +15,40 @@
     <div class="queue-index">
       <div class="queue-bar">
         <h2 id="event-list-title">Events</h2>
-        <button type="button" class="refresh-button" (click)="refresh()" [disabled]="refreshing()">
+        <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm refresh-button" (click)="refresh()" [disabled]="refreshing()">
+          <app-icon name="refresh" size="xs" />
           {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
         </button>
       </div>
 
-      @if (!loading() && (events().length || !error())) {
-        <div class="event-filters" aria-label="Filter events by status" role="group">
+        <div class="filter-panel">
+          <p class="filter-label" id="event-filter-label"><app-icon name="filters" size="xs" /> Filter events by status</p>
+          <div #filterGroup class="event-filters" aria-labelledby="event-filter-label" role="group">
           @for (filter of filters(); track filter.id) {
-            <button type="button" [attr.aria-pressed]="activeFilter() === filter.id" (click)="setFilter(filter.id)">
-              {{ filter.label }} <span class="filter-count">{{ filter.count }}</span>
+            <button type="button" class="cd-filter-choice" [attr.aria-pressed]="activeFilter() === filter.id"
+              [disabled]="filterCountsUnavailable()" (click)="setFilter(filter.id)">
+              <app-icon [name]="filter.icon" size="xs" />
+              <span class="filter-name">{{ filter.label }}</span>
+              <span class="cd-filter-count" [attr.aria-hidden]="filterCountsUnavailable() ? 'true' : null">{{ filterCountsUnavailable() ? '–' : filter.count }}</span>
             </button>
           }
+          </div>
         </div>
-      }
 
     </div>
-    <div class="schedule-content">
+    <div class="schedule-content cd-results-frame" aria-label="Event results" role="region">
+      <div class="result-bar">
+        <p class="result-summary" role="status">
+          @if (loading()) { Loading events… }
+          @else if (filterCountsUnavailable()) { Events unavailable }
+          @else { {{ activeFilterLabel() }} · showing {{ filteredEvents().length }} of {{ events().length }} {{ events().length === 1 ? 'event' : 'events' }} }
+        </p>
+        @if (activeFilter() !== 'All' && filteredEvents().length) {
+          <button type="button" class="cd-action-link" (click)="setFilter('All'); filterGroup.querySelector('button')?.focus()">
+            <app-icon name="close" size="xs" /> Clear filter
+          </button>
+        }
+      </div>
       @if (error(); as message) {
         <div role="alert" class="cd-alert cd-alert--error">
           <p>{{ message }}</p>
@@ -40,14 +57,16 @@
       }
 
       @if (loading()) {
-        <p class="queue-state" role="status">Loading events…</p>
+        <app-loading-placeholder />
       } @else {
-        <span class="cd-visually-hidden" role="status">{{ filteredEvents().length }} events shown</span>
-        @if (!filteredEvents().length && !error()) {
-          <div class="queue-state">
+        @if (!filteredEvents().length && !filterCountsUnavailable()) {
+          <div class="queue-state cd-empty-state">
             @if (events().length) {
               <h3>No events in this view</h3>
-              <button type="button" (click)="setFilter('All')">Show all events</button>
+              <p>Choose another status or return to all events.</p>
+              <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm" (click)="setFilter('All'); filterGroup.querySelector('button')?.focus()">
+                <app-icon name="dashboard" size="xs" /> Show all events
+              </button>
             } @else {
               <h3>No events to show</h3>
               @if (session.isAdmin()) { <p>Create a draft to start planning.</p> }
@@ -57,7 +76,7 @@
         }
         @if (filteredEvents().length) {
           @for (group of dateGroups(); track group.firstId) {
-            <section class="schedule-day">
+            <section class="schedule-day cd-reveal">
               <header class="day-heading">
                 <h3>{{ group.date }}</h3>
                 <span>Cairo time</span>
@@ -89,33 +108,33 @@
                     }
                     <div class="event-actions">
                       @if (event.pendingAttendance) {
-                        <a class="cd-btn cd-btn--primary" [routerLink]="['/events', event.eventId, 'attendance']">Open roll sheet</a>
+                        <a class="cd-btn cd-btn--primary" [routerLink]="['/events', event.eventId, 'attendance']"><app-icon name="attendance" size="xs" /> Open roll sheet</a>
                       } @else if (session.isAdmin() && event.status === 'Draft') {
-                        <a class="cd-btn cd-btn--secondary" [routerLink]="['/draft-events', event.eventId]">Edit draft</a>
+                        <a class="cd-btn cd-btn--secondary" [routerLink]="['/draft-events', event.eventId]"><app-icon name="edit" size="xs" /> Edit draft</a>
                       } @else if (event.status === 'Published') {
-                        <a class="cd-btn cd-btn--secondary" [routerLink]="['/events', event.eventId, 'team-selection']">Team selection</a>
+                        <a class="cd-btn cd-btn--secondary" [routerLink]="['/events', event.eventId, 'team-selection']"><app-icon name="accounts" size="xs" /> Team selection</a>
                       } @else if (event.status === 'Completed' && session.isChiefLeader()) {
-                        <a class="cd-btn cd-btn--secondary" [routerLink]="['/events', event.eventId, 'feedback']">Rate Leaders</a>
+                        <a class="cd-btn cd-btn--secondary" [routerLink]="['/events', event.eventId, 'feedback']"><app-icon name="feedback" size="xs" /> Rate Leaders</a>
                       }
                       @if (event.status === 'Published' || event.status === 'Completed' || (session.isAdmin() && event.status === 'Draft')) {
-                        <details class="event-details">
+                        <details class="event-details cd-smooth-disclosure">
                           <summary>More actions<span class="cd-visually-hidden"> for {{ event.title }}</span></summary>
                           <div class="secondary-actions">
                             @if (event.status === 'Published') {
                               @if (event.pendingAttendance) {
-                                <a [routerLink]="['/events', event.eventId, 'team-selection']">Team selection</a>
+                                <a [routerLink]="['/events', event.eventId, 'team-selection']" class="cd-action-link"><app-icon name="accounts" size="xs" /> Team selection</a>
                               }
-                              <a [routerLink]="['/events', event.eventId, 'replacement-assignment']">Replacements</a>
+                              <a [routerLink]="['/events', event.eventId, 'replacement-assignment']" class="cd-action-link"><app-icon name="addPerson" size="xs" /> Replacements</a>
                             }
                             @if (session.isAdmin() && event.status === 'Published') {
-                              <a [routerLink]="['/events', event.eventId, 'reschedule']">Reschedule</a>
-                              <a [routerLink]="['/events', event.eventId, 'complete']">Complete event</a>
+                              <a [routerLink]="['/events', event.eventId, 'reschedule']" class="cd-action-link"><app-icon name="clock" size="xs" /> Reschedule</a>
+                              <a [routerLink]="['/events', event.eventId, 'complete']" class="cd-action-link"><app-icon name="check" size="xs" /> Complete event</a>
                             }
                             @if (event.status === 'Published' || event.status === 'Completed') {
-                              <a [routerLink]="['/events', event.eventId, 'incidents']">Incidents</a>
+                              <a [routerLink]="['/events', event.eventId, 'incidents']" class="cd-action-link"><app-icon name="incidents" size="xs" /> Incidents</a>
                             }
                             @if (session.isAdmin() && (event.status === 'Draft' || event.status === 'Published')) {
-                              <a class="cancel-event" [routerLink]="['/events', event.eventId, 'cancel']">Cancel event</a>
+                              <a class="cancel-event cd-action-link" [routerLink]="['/events', event.eventId, 'cancel']"><app-icon name="minus" size="xs" /> Cancel event</a>
                             }
                           </div>
                         </details>

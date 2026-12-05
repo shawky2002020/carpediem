@@ -11,7 +11,7 @@
     <div role="alert" class="cd-alert cd-alert--error">
       <p>{{ message }}</p>
       @if (reloadNeeded() && !loading()) {
-        <button type="button" (click)="load()">Reload event details</button>
+        <button type="button" class="cd-btn cd-btn--secondary" (click)="load()"><app-icon name="refresh" size="xs" /> Reload event details</button>
       }
     </div>
   }
@@ -37,16 +37,16 @@
         </div>
         <div class="actions">
           <button type="submit" class="cd-btn cd-btn--danger" [disabled]="saving() || loading() || reloadNeeded() || reason().trim().length < 10">
-            {{ saving() ? 'Cancelling…' : 'Cancel event' }}
+            <app-icon name="minus" size="xs" /> {{ saving() ? 'Cancelling…' : 'Cancel event' }}
           </button>
-          <a routerLink="/dashboard" class="cd-btn cd-btn--secondary">Keep event</a>
+          <a routerLink="/dashboard" class="cd-btn cd-btn--secondary"><app-icon name="back" size="xs" /> Keep event</a>
         </div>
       </form>
     } @else {
       <div class="cd-callout cd-callout--info">
         <p>This Event is already closed.</p>
       </div>
-      <a routerLink="/dashboard" class="cd-btn cd-btn--secondary">Back to dashboard</a>
+      <a routerLink="/dashboard" class="cd-btn cd-btn--secondary"><app-icon name="back" size="xs" /> Back to dashboard</a>
     }
   }
 </section>

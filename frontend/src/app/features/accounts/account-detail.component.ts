@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../shared/components/loading-placeholder/loading-placeholder.component';
 import { DatePipe, Location } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -6,7 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { toApiProblem } from '../../core/http/api.interceptor';
 import { HasPendingChanges } from '../../core/routing/pending-changes.guard';
-import { NavigationIconComponent } from '../../layout/navigation-icon.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import {
   AccessAction, AccountDetail, AccountDirectoryService, accountName, accountRoles, accountStatuses,
   roleLabel, secondaryEmail,
@@ -21,7 +22,7 @@ const historyLabels: Record<string, string> = {
 
 @Component({
   selector: 'app-account-detail',
-  imports: [DatePipe, NavigationIconComponent],
+  imports: [LoadingPlaceholderComponent, DatePipe, IconComponent],
   templateUrl: './account-detail.component.html',
   styleUrl: './account-detail.component.scss',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },

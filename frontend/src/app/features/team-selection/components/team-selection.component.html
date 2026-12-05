@@ -1,6 +1,6 @@
 <div class="team-selection-container">
   <header class="team-selection-header">
-    <a class="back-link" routerLink="/dashboard">&larr; Dashboard</a>
+    <a class="back-link cd-action-link" routerLink="/dashboard"><app-icon name="back" size="xs" /> Dashboard</a>
     <h1 id="team-selection-title">Team Selection</h1>
     @if (context(); as ctx) {
       <app-operational-spine
@@ -26,6 +26,8 @@
       {{ statusMessage() }}
     }
   </div>
+
+  @if (loading() && !context()) { <app-loading-placeholder /> }
 
   @if (problem(); as error) {
     <section class="alert-box error cd-callout cd-callout--danger" role="alert">
@@ -53,7 +55,7 @@
           <p>{{ error.detail || 'Check your connection and try again.' }}</p>
         }
       }
-      <button type="button" class="btn-retry cd-btn cd-btn--secondary" (click)="load()" [disabled]="loading()">Refresh roster</button>
+      <button type="button" class="btn-retry cd-btn cd-btn--secondary" (click)="load()" [disabled]="loading()"><app-icon name="refresh" size="xs" /> Refresh roster</button>
     </section>
   }
 
@@ -65,7 +67,7 @@
       </section>
     }
 
-    <div class="selection-workbench" [attr.aria-busy]="loading()">
+    <div class="selection-workbench cd-reveal" [attr.aria-busy]="loading()">
       <div class="workbench-pool">
         <section class="candidates-section" aria-labelledby="available-candidates-heading">
           <div class="section-header">
@@ -82,7 +84,7 @@
             <div class="pool-search-container">
             <div class="pool-search-label">
               <label for="candidate-search">Find a candidate</label>
-              <a href="#direct-candidates-heading" (click)="$event.preventDefault(); directHeading.focus()">Jump to direct assignment</a>
+              <a class="cd-action-link" href="#direct-candidates-heading" (click)="$event.preventDefault(); directHeading.focus()"><app-icon name="chevron" size="xs" /> Jump to direct assignment</a>
             </div>
             <input
               id="candidate-search"
@@ -95,9 +97,9 @@
           </div>
 
           @if (availableCandidates().length === 0) {
-            <p class="empty-state">No available volunteers found for this staffing cycle.</p>
+            <p class="empty-state cd-reveal">No available volunteers found for this staffing cycle.</p>
           } @else if (filteredAvailableCandidates().length === 0) {
-            <p class="empty-state">No available volunteers match “{{ candidateSearch().trim() }}”.</p>
+            <p class="empty-state cd-reveal">No available volunteers match “{{ candidateSearch().trim() }}”.</p>
           } @else {
             <ul class="item-list candidates-list" role="list">
               @for (candidate of filteredAvailableCandidates(); track candidate.userId) {
@@ -108,17 +110,17 @@
                   </div>
                   <div class="candidate-actions">
                     <a
-                      class="history-link"
+                      class="cd-action-link history-link"
                       [routerLink]="['/events', effectiveEventId(), 'leaders', candidate.userId, 'history']"
                       [attr.aria-label]="'View history for ' + candidate.userName"
-                    >View history</a>
+                    ><app-icon name="history" size="xs" /> View history</a>
                     <button
                       type="button"
                       class="btn-select cd-btn cd-btn--primary"
                       [disabled]="!ctx.isWindowOpen || loading() || submittingId() !== null"
                       [attr.aria-label]="'Select ' + candidate.userName + ' for team'"
                       (click)="selectVolunteer(candidate, $event)"
-                    >{{ submittingId() === candidate.userId ? 'Selecting…' : 'Select for Team' }}</button>
+                    ><app-icon name="addPerson" size="xs" /> {{ submittingId() === candidate.userId ? 'Selecting…' : 'Select for Team' }}</button>
                   </div>
                 </li>
               }
@@ -138,16 +140,16 @@
           <p class="pool-description">Leaders who declined or have yet to respond. Direct assignment adds the leader to the active team.</p>
 
           @if (directLoading()) {
-            <p class="empty-state" role="status">Loading direct assignment candidates…</p>
+            <p class="empty-state cd-reveal" role="status">Loading direct assignment candidates…</p>
           } @else if (directProblem(); as directError) {
             <div class="cd-callout cd-callout--danger" role="alert">
               <p>{{ directError.detail || directError.title }}</p>
-              <button class="cd-btn cd-btn--secondary" type="button" (click)="loadDirectCandidates()">Retry candidate list</button>
+              <button class="cd-btn cd-btn--secondary" type="button" (click)="loadDirectCandidates()"><app-icon name="refresh" size="xs" /> Retry candidate list</button>
             </div>
           } @else if (directCandidates().length === 0) {
-            <p class="empty-state">No leaders available for direct drafting.</p>
+            <p class="empty-state cd-reveal">No leaders available for direct drafting.</p>
           } @else if (filteredDirectCandidates().length === 0) {
-            <p class="empty-state">No direct assignment candidates match “{{ candidateSearch().trim() }}”.</p>
+            <p class="empty-state cd-reveal">No direct assignment candidates match “{{ candidateSearch().trim() }}”.</p>
           } @else {
             <ul class="item-list direct-candidates-list" role="list">
               @for (candidate of filteredDirectCandidates(); track candidate.userId) {
@@ -167,10 +169,10 @@
                   </div>
                   <div class="candidate-actions">
                     <a
-                      class="history-link"
+                      class="cd-action-link history-link"
                       [routerLink]="['/events', effectiveEventId(), 'leaders', candidate.userId, 'history']"
                       [attr.aria-label]="'View history for ' + candidate.userName"
-                    >View history</a>
+                    ><app-icon name="history" size="xs" /> View history</a>
                     <button
                       type="button"
                       class="btn-direct-assign cd-btn cd-btn--secondary"
@@ -202,7 +204,7 @@
           >{{ rosterExpanded() ? 'Hide roster' : 'Show roster' }}</button>
         }
         @if (activeTeam().length === 0) {
-          <p class="empty-state">No team members selected yet.</p>
+          <p class="empty-state cd-reveal">No team members selected yet.</p>
         } @else {
           <ul id="active-roster-list" class="item-list team-list" [class.roster-collapsed]="!rosterExpanded()" role="list">
             @for (member of activeTeam(); track member.assignmentId) {
@@ -212,10 +214,10 @@
                   <span class="meta-text">Selected <time [attr.datetime]="member.assignedAt">{{ formatDate(member.assignedAt) }}</time></span>
                 </div>
                 <a
-                  class="history-link"
+                  class="cd-action-link history-link"
                   [routerLink]="['/events', effectiveEventId(), 'leaders', member.userId, 'history']"
                   [attr.aria-label]="'View history for ' + member.userName"
-                >View history</a>
+                ><app-icon name="history" size="xs" /> View history</a>
               </li>
             }
           </ul>

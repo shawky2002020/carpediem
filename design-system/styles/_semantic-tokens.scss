@@ -55,6 +55,10 @@
   --cd-action-primary: #{p.$forest};
   --cd-action-primary-hover: #174335;
   --cd-action-primary-active: #102f25;
+  --cd-action-secondary-border: var(--cd-border-strong);
+  --cd-action-secondary-bg: var(--cd-bg-subtle);
+  --cd-action-disabled-text: #58675d;
+  --cd-action-disabled-bg: #e4e8df;
   --cd-focus-ring: #{p.$forest};
 
   // Tactical Status & Signal Palette
@@ -141,8 +145,13 @@
   --cd-control-min-block-size: 3rem;
   --cd-touch-min: 44px;
   --cd-touch-target-min: 2.75rem;
+  --cd-icon-size-xs: 1rem;
   --cd-icon-size-sm: 1.25rem;
   --cd-icon-size-md: 1.5rem;
+  --cd-illustration-size: 6rem;
+  --cd-illustration-wash: color-mix(in srgb, var(--cd-brand-mango) 24%, var(--cd-bg-subtle));
+  --cd-loading-fill: color-mix(in srgb, var(--cd-bg-subtle) 75%, var(--cd-border-default));
+  --cd-loading-row-size: 4rem;
   --cd-content-max: 76rem;
   --cd-mobile-nav-height: 4rem;
   --cd-reading-max: 65ch;

@@ -1,6 +1,6 @@
 <div class="replacement-container">
   <header class="replacement-header">
-    <a class="back-link" routerLink="/dashboard">&larr; Dashboard</a>
+    <a class="back-link cd-action-link" routerLink="/dashboard"><app-icon name="back" size="xs" /> Dashboard</a>
     <h1 id="replacement-title">Replacement Leader Assignment</h1>
     @if (context(); as ctx) {
       <app-operational-spine
@@ -27,6 +27,8 @@
     }
   </div>
 
+  @if (loading() && !context()) { <app-loading-placeholder /> }
+
   @if (problem(); as error) {
     <section class="alert-box error cd-callout cd-callout--danger" role="alert">
       <h2>{{ error.title }}</h2>
@@ -47,7 +49,7 @@
           <p>{{ error.detail || 'Check your connection and try again.' }}</p>
         }
       }
-      <button type="button" class="cd-btn cd-btn--secondary" (click)="load()" [disabled]="loading() || submitting()">Refresh roster</button>
+      <button type="button" class="cd-btn cd-btn--secondary" (click)="load()" [disabled]="loading() || submitting()"><app-icon name="refresh" size="xs" /> Refresh roster</button>
     </section>
   }
 
@@ -59,7 +61,7 @@
       </section>
     }
 
-    <div class="replacement-workbench" [attr.aria-busy]="loading()">
+    <div class="replacement-workbench cd-reveal" [attr.aria-busy]="loading()">
       <div class="assignment-flow">
         <details class="assignment-options">
           <summary>
@@ -164,7 +166,7 @@
                     [disabled]="!ctx.isWindowOpen || loading() || submitting()"
                     [attr.aria-label]="'Assign ' + candidate.userName + ' as replacement'"
                     (click)="assignReplacement(candidate, $event)"
-                  >{{ submittingId() === candidate.userId ? 'Assigning…' : 'Assign Replacement' }}</button>
+                  ><app-icon name="addPerson" size="xs" /> {{ submittingId() === candidate.userId ? 'Assigning…' : 'Assign Replacement' }}</button>
                 </li>
               } @empty {
                 <li class="section-hint">No candidates match “{{ candidateSearch().trim() }}”.</li>

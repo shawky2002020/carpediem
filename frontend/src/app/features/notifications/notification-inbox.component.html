@@ -6,7 +6,7 @@
     </div>
     @if (inbox.unreadCount() > 0) {
       <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm" (click)="inboxTitle.focus(); inbox.markAllRead()" [disabled]="inbox.savingAll()">
-        Mark all as read
+        <app-icon name="check" size="xs" /> Mark all as read
       </button>
     }
   </div>
@@ -14,16 +14,20 @@
   @if (inbox.error()) {
     <div role="alert" class="inbox-error cd-callout cd-callout--danger">
       <span class="error-msg">Notifications could not be refreshed.</span>
-      <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm" (click)="inbox.refreshAll()">Try again</button>
+      <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm" (click)="inbox.refreshAll()"><app-icon name="refresh" size="xs" /> Try again</button>
     </div>
   }
 
   @if (inbox.loading() && inbox.items().length === 0) {
     <p role="status" class="loading-state">Loading notifications…</p>
+    <app-loading-placeholder />
   } @else if (inbox.items().length === 0 && !inbox.error()) {
-    <p class="empty-state">You have no notifications yet.</p>
+    <div class="cd-empty-state cd-illustrated-state">
+      <app-state-illustration subject="inbox" />
+      <div><p>You have no notifications yet.</p></div>
+    </div>
   } @else {
-    <div class="grouped-notifications">
+    <div class="grouped-notifications cd-reveal">
       @for (group of groupedNotifications(); track group.label) {
         <section class="notification-group" [attr.aria-label]="group.label + ' notifications'">
           <h2 class="group-heading">{{ group.label }}</h2>
@@ -44,8 +48,8 @@
 
                   <div class="notification-actions">
                     @if (getContextualAction(item); as action) {
-                      <a class="context-link cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="action.link">
-                        {{ action.label }}
+                      <a class="context-link cd-action-link" [routerLink]="action.link">
+                        {{ action.label }} <app-icon name="chevron" size="xs" class="cd-link-cue" />
                       </a>
                     }
 
@@ -55,7 +59,7 @@
                         class="cd-btn cd-btn--secondary cd-btn--sm"
                         (click)="notificationTitle.focus(); inbox.markRead(item.id)"
                         [disabled]="inbox.savingId() === item.id">
-                        Mark as read
+                        <app-icon name="check" size="xs" /> Mark as read
                       </button>
                     }
                   </div>

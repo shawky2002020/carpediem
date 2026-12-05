@@ -2,11 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 interface Incident { id: string; eventTitle: string; reporterUserName: string; title: string; description: string; occurredAt: string; reportedAt: string; reviewedAt: string | null; reviewNote: string | null; }
 interface IncidentPage { items: Incident[]; page: number; pageSize: number; hasMore: boolean; }
 
 @Component({
+  imports: [IconComponent],
   selector: 'app-incident-admin',
   template: `<section class="incident-admin-page cd-reading">
     <header class="page-header">
@@ -57,16 +59,16 @@ interface IncidentPage { items: Incident[]; page: number; pageSize: number; hasM
             <label [for]="'note-' + item.id">Review note (optional)</label>
             <textarea [id]="'note-' + item.id" name="note" maxlength="1000"></textarea>
             <button type="submit" class="cd-btn cd-btn--sm cd-btn--primary" [disabled]="!!busy() || loading()">
-              {{ busy() === item.id ? 'Saving…' : 'Mark reviewed' }}
+              <app-icon name="check" size="xs" /> {{ busy() === item.id ? 'Saving…' : 'Mark reviewed' }}
             </button>
           </form>
         }
       </li>
     }</ul>
     @if (page() > 1 || hasMore()) { <nav aria-label="Incident pages" class="pagination-nav">
-      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="page() === 1 || loading()" (click)="load(page() - 1)">Previous</button>
+      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="page() === 1 || loading()" (click)="load(page() - 1)"><app-icon name="back" size="xs" /> Previous</button>
       <span class="page-indicator cd-tabular">Page {{ page() }}</span>
-      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="!hasMore() || loading()" (click)="load(page() + 1)">Next</button>
+      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="!hasMore() || loading()" (click)="load(page() + 1)">Next <app-icon name="chevron" size="xs" /></button>
     </nav> }
   </section>`,
   styleUrl: './incident-admin.component.scss',

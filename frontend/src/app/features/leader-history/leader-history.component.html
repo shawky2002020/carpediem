@@ -1,7 +1,7 @@
 <section class="leader-history cd-reading" aria-labelledby="history-title">
   @if (!isOwn() && eventId()) {
     <a [routerLink]="['/events', eventId(), 'team-selection']" class="back-link cd-btn cd-btn--subtle cd-btn--sm">
-      &larr; Back to team selection
+      <app-icon name="back" size="xs" /> Back to team selection
     </a>
   }
   <header class="profile-header">
@@ -10,13 +10,14 @@
 
   @if (loading()) {
     <p role="status">Loading participation history…</p>
+    <app-loading-placeholder layout="record" />
   } @else if (problem(); as error) {
     <div class="history-error cd-callout cd-callout--danger" role="alert">
       <p>{{ error.detail || error.title || 'Leader history could not be loaded.' }}</p>
-      <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm" (click)="load()">Try again</button>
+      <button type="button" class="cd-btn cd-btn--secondary cd-btn--sm" (click)="load()"><app-icon name="refresh" size="xs" /> Try again</button>
     </div>
   } @else if (history(); as profile) {
-    <div class="profile-summary">
+    <div class="profile-summary cd-reveal">
       <div class="profile-identity">
         <span class="initial" aria-hidden="true">{{ profile.userName.slice(0, 1).toLocaleUpperCase() }}</span>
         <h2>{{ profile.userName }}</h2>
@@ -30,7 +31,7 @@
 
     <h2>Event history</h2>
     @if (profile.events.length === 0) {
-      <p class="empty-state">No team assignments recorded yet.</p>
+      <p class="empty-state cd-reveal">No team assignments recorded yet.</p>
     } @else {
       <ol class="event-list">
         @for (entry of profile.events; track entry.assignmentId) {
@@ -52,9 +53,9 @@
             </details>
             @if (isOwn() && entry.isCurrentCycle && entry.assignmentStatus === 'Active') {
               <div class="history-actions">
-                <a class="cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="['/events', entry.eventId, 'my-assignment']">View assignment</a>
-                <a class="cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="['/events', entry.eventId, 'feedback']">Event feedback</a>
-                <a class="cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="['/events', entry.eventId, 'incidents']">Incidents</a>
+                <a class="cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="['/events', entry.eventId, 'my-assignment']"><app-icon name="attendance" size="xs" /> View assignment</a>
+                <a class="cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="['/events', entry.eventId, 'feedback']"><app-icon name="feedback" size="xs" /> Event feedback</a>
+                <a class="cd-btn cd-btn--secondary cd-btn--sm" [routerLink]="['/events', entry.eventId, 'incidents']"><app-icon name="incidents" size="xs" /> Incidents</a>
               </div>
             }
           </li>

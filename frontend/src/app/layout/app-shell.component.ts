@@ -1,18 +1,18 @@
-import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, finalize } from 'rxjs';
 import { SessionService } from '../core/auth/session.service';
 import { NotificationInboxService } from '../features/notifications/notification-inbox.service';
-import { NavigationIconComponent } from './navigation-icon.component';
+import { IconComponent } from '../shared/components/icon/icon.component';
 import { RouteMotion } from './route-motion';
 import { QuickNavigationComponent } from './quick-navigation.component';
 
 @Component({
   selector: 'app-shell',
   host: { '(document:pointerdown)': 'dismissOutside($event)' },
-  imports: [NavigationIconComponent, NgTemplateOutlet, QuickNavigationComponent, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [IconComponent, NgTemplateOutlet, QuickNavigationComponent, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app-shell.component.html',
   styleUrl: './app-shell.component.scss',
 })
@@ -46,6 +46,7 @@ export class AppShellComponent implements OnInit {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.routeMotion.destroy());
     let previousPath: string | undefined;
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
@@ -56,7 +57,7 @@ export class AppShellComponent implements OnInit {
       if (previousPath !== undefined && previousPath !== path) {
         this.main().nativeElement.focus();
         window.scrollTo(0, 0);
-        this.routeMotion.enter(this.main().nativeElement, previousPath, path);
+        this.routeMotion.enter(this.main().nativeElement);
       }
       previousPath = path;
     });

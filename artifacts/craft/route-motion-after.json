@@ -1,0 +1,62 @@
+{
+  "baseURL": "http://127.0.0.1:4216",
+  "chromium": "153.0.8010.12",
+  "viewport": [
+    390,
+    844
+  ],
+  "results": [
+    {
+      "cpuThrottle": 1,
+      "layoutCount": 12,
+      "layoutDurationSeconds": 0.0051,
+      "taskDurationSeconds": 0.0952,
+      "animations": [
+        {
+          "activeDuration": 120,
+          "properties": [
+            "opacity"
+          ]
+        },
+        {
+          "activeDuration": 120,
+          "properties": [
+            "opacity"
+          ]
+        },
+        {
+          "activeDuration": 120,
+          "properties": [
+            "opacity"
+          ]
+        }
+      ]
+    },
+    {
+      "cpuThrottle": 4,
+      "layoutCount": 12,
+      "layoutDurationSeconds": 0.01,
+      "taskDurationSeconds": 0.2723,
+      "animations": [
+        {
+          "activeDuration": 120,
+          "properties": [
+            "opacity"
+          ]
+        },
+        {
+          "activeDuration": 120,
+          "properties": [
+            "opacity"
+          ]
+        },
+        {
+          "activeDuration": 120,
+          "properties": [
+            "opacity"
+          ]
+        }
+      ]
+    }
+  ]
+}

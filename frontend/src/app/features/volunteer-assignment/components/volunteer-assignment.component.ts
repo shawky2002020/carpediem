@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../../shared/components/loading-placeholder/loading-placeholder.component';
 import {
   Component,
   computed,
@@ -14,13 +15,14 @@ import { finalize } from 'rxjs';
 import { ApiProblem, toApiProblem } from '../../../core/http/api.interceptor';
 import { MyAssignmentResponse } from '../data/volunteer-assignment.model';
 import { VolunteerAssignmentService } from '../data/volunteer-assignment.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 const cairoClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', timeStyle: 'short' });
 const cairoDay = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 @Component({
   selector: 'app-volunteer-assignment',
-  imports: [],
+  imports: [IconComponent, LoadingPlaceholderComponent],
   templateUrl: './volunteer-assignment.component.html',
   styleUrl: './volunteer-assignment.component.scss',
 })

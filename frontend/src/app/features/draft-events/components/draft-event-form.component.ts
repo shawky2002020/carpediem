@@ -3,6 +3,7 @@ import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validatio
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiProblem } from '../../../core/http/api.interceptor';
 import { DraftEvent, DraftWrite } from '../data/draft-events.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 function requiredText(control: AbstractControl): ValidationErrors | null {
   return typeof control.value === 'string' && control.value.trim().length > 0
@@ -26,7 +27,7 @@ function validDateOrder(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-draft-event-form',
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   templateUrl: './draft-event-form.component.html',
   styleUrl: './draft-event-form.component.scss',
 })

@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../shared/components/loading-placeholder/loading-placeholder.component';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -6,15 +7,16 @@ import { filter } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
 import { OperationalDashboardService, OperationalEvent } from './operational-dashboard.service';
 import { SessionService } from '../../core/auth/session.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 export type DashboardFilter = 'All' | 'RequiresAction' | 'Published' | 'Drafts' | 'Concluded';
 
 const eventFilters = [
-  { id: 'All', label: 'All', matches: () => true },
-  { id: 'RequiresAction', label: 'Needs attention', matches: (event: OperationalEvent) => event.pendingAttendance || (event.status === 'Published' && event.activeRosterCount === 0) },
-  { id: 'Published', label: 'Published', matches: (event: OperationalEvent) => event.status === 'Published' },
-  { id: 'Drafts', label: 'Drafts', matches: (event: OperationalEvent) => event.status === 'Draft' },
-  { id: 'Concluded', label: 'Closed', matches: (event: OperationalEvent) => event.status === 'Completed' || event.status === 'Cancelled' },
+  { id: 'All', label: 'All', icon: 'dashboard', matches: () => true },
+  { id: 'RequiresAction', label: 'Needs attention', icon: 'incidents', matches: (event: OperationalEvent) => event.pendingAttendance || (event.status === 'Published' && event.activeRosterCount === 0) },
+  { id: 'Published', label: 'Published', icon: 'send', matches: (event: OperationalEvent) => event.status === 'Published' },
+  { id: 'Drafts', label: 'Drafts', icon: 'drafts', matches: (event: OperationalEvent) => event.status === 'Draft' },
+  { id: 'Concluded', label: 'Closed', icon: 'attendance', matches: (event: OperationalEvent) => event.status === 'Completed' || event.status === 'Cancelled' },
 ] as const;
 
 const dateFormats = {
@@ -24,7 +26,7 @@ const dateFormats = {
 
 @Component({
   selector: 'app-operational-dashboard',
-  imports: [CommonModule, RouterLink],
+  imports: [IconComponent, LoadingPlaceholderComponent, CommonModule, RouterLink],
   templateUrl: './operational-dashboard.component.html',
   styleUrl: './operational-dashboard.component.scss',
 })
@@ -42,11 +44,14 @@ export class OperationalDashboardComponent implements OnInit {
 
   private readonly eventGroups = computed(() => {
     const events = this.events();
-    return eventFilters.map(({ id, label, matches }) => ({ id, label, events: events.filter(matches) }));
+    return eventFilters.map(({ matches, ...view }) => ({ ...view, events: events.filter(matches) }));
   });
 
-  readonly filters = computed(() => this.eventGroups().map(({ id, label, events }) => ({ id, label, count: events.length })));
-  readonly filteredEvents = computed(() => this.eventGroups().find(group => group.id === this.activeFilter())?.events ?? []);
+  readonly filters = computed(() => this.eventGroups().map(({ events, ...view }) => ({ ...view, count: events.length })));
+  private readonly selectedView = computed(() => this.eventGroups().find(group => group.id === this.activeFilter()) ?? this.eventGroups()[0]);
+  readonly filteredEvents = computed(() => this.selectedView().events);
+  readonly activeFilterLabel = computed(() => this.selectedView().label);
+  readonly filterCountsUnavailable = computed(() => this.loading() || (!!this.error() && !this.events().length));
 
   readonly dateGroups = computed(() => {
     const groups: { date: string; firstId: string; events: OperationalEvent[] }[] = [];

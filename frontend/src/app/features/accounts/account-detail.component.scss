@@ -93,9 +93,9 @@
 
     &::-webkit-details-marker { display: none; }
     &:hover { background: var(--cd-bg-subtle); }
-    app-navigation-icon { inline-size: 1rem; block-size: 1rem; }
+    app-icon { inline-size: 1rem; block-size: 1rem; }
   }
-  &[open] summary app-navigation-icon { rotate: 90deg; }
+  &[open] summary app-icon { rotate: 90deg; }
 }
 .account-activity {
   margin: 0;

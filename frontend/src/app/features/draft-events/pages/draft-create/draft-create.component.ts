@@ -4,10 +4,11 @@ import { finalize } from 'rxjs';
 import { ApiProblem, toApiProblem } from '../../../../core/http/api.interceptor';
 import { DraftEventFormComponent } from '../../components/draft-event-form.component';
 import { DraftEventsService, DraftWrite } from '../../data/draft-events.service';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-draft-create',
-  imports: [DraftEventFormComponent],
+  imports: [IconComponent, DraftEventFormComponent],
   templateUrl: './draft-create.component.html',
   styleUrl: './draft-create.component.scss',
 })

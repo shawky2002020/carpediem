@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../../../shared/components/loading-placeholder/loading-placeholder.component';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, Input, OnInit, signal, viewChild, viewChildren } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,11 +12,12 @@ import {
 import { AttendanceService } from '../../data/attendance.service';
 import { SessionService } from '../../../../core/auth/session.service';
 import { OperationalSpineComponent } from '../../../../shared/components/operational-spine/operational-spine.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-attendance-roll-sheet',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule, OperationalSpineComponent],
+  imports: [IconComponent, LoadingPlaceholderComponent, RouterLink, ReactiveFormsModule, OperationalSpineComponent],
   templateUrl: './attendance-roll-sheet.component.html',
   styleUrl: './attendance-roll-sheet.component.scss',
 })

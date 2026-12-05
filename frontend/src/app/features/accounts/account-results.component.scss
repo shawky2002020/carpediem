@@ -43,7 +43,7 @@
   text-decoration: none;
 
   &:hover { background: var(--cd-bg-subtle); text-decoration: underline; }
-  app-navigation-icon { inline-size: 1rem; block-size: 1rem; }
+  app-icon { inline-size: 1rem; block-size: 1rem; }
 }
 .account-row .details-link { margin-inline-start: auto; }
 

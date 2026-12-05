@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../shared/components/loading-placeholder/loading-placeholder.component';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -5,10 +6,11 @@ import { finalize } from 'rxjs';
 import { ApiProblem, toApiProblem } from '../../core/http/api.interceptor';
 import { LeaderHistory, LeaderHistoryEntry } from './data/leader-history.model';
 import { LeaderHistoryService } from './data/leader-history.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-leader-history',
-  imports: [CommonModule, RouterLink],
+  imports: [LoadingPlaceholderComponent, IconComponent, CommonModule, RouterLink],
   templateUrl: './leader-history.component.html',
   styleUrl: './leader-history.component.scss',
 })

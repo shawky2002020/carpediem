@@ -1,24 +1,24 @@
 <a class="skip-link" href="#main-content" (click)="skipToContent($event)">Skip to content</a>
 
 <ng-template #workspaceLinks>
-  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-navigation-icon name="home" />Home</a>
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icon name="home" />Home</a>
   @if (managesEvents()) {
-    <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="dashboard" />Dashboard</a>
+    <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="dashboard" />Dashboard</a>
   }
   @if (session.isAdmin()) {
-    <a routerLink="/draft-events" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="drafts" />Draft events</a>
-    <a routerLink="/admin/accounts" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="accounts" />Accounts</a>
-    <a routerLink="/admin/feedback" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="feedback" />Feedback</a>
-    <a routerLink="/admin/incidents" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="incidents" />Incidents</a>
+    <a routerLink="/draft-events" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="drafts" />Draft events</a>
+    <a routerLink="/admin/accounts" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="accounts" />Accounts</a>
+    <a routerLink="/admin/feedback" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="feedback" />Feedback</a>
+    <a routerLink="/admin/incidents" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="incidents" />Incidents</a>
   }
   @if (session.isChiefLeader()) {
-    <a routerLink="/my-appointments" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="appointments" />My appointments</a>
+    <a routerLink="/my-appointments" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="appointments" />My appointments</a>
   }
   @if (session.isLeader()) {
-    <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page"><app-navigation-icon name="profile" />My profile</a>
+    <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="profile" />My profile</a>
   }
   <a routerLink="/notifications" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.aria-label]="unreadLabel()">
-    <app-navigation-icon name="inbox" />Notifications
+    <app-icon name="inbox" />Notifications
     @if (notifications.unreadCount() > 0) {
       <span class="unread-count" aria-hidden="true">{{ notifications.unreadCount() }}</span>
     }
@@ -32,7 +32,7 @@
       @if (roleLabel()) { <span>{{ roleLabel() }}</span> }
     </div>
     <button type="button" class="sign-out-button" [disabled]="signingOut()" (click)="signOut()">
-      <app-navigation-icon name="exit" />{{ signingOut() ? 'Signing out…' : 'Sign out' }}
+      <app-icon name="exit" />{{ signingOut() ? 'Signing out…' : 'Sign out' }}
     </button>
     @if (signOutError()) { <p role="alert">Sign-out failed. Please try again.</p> }
   </div>
@@ -49,9 +49,7 @@
         <button #menuButton type="button" class="menu-button" [attr.aria-expanded]="menuOpen()"
           aria-controls="mobile-workspace-menu" (click)="menuOpen.set(!menuOpen())">
           {{ menuOpen() ? 'Close menu' : 'Menu' }}
-          <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            @if (menuOpen()) { <path d="m4 4 12 12M16 4 4 16" /> } @else { <path d="M3 6h14M3 10h14M3 14h14" /> }
-          </svg>
+          <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
         </button>
       } @else if (session.loaded()) {
         <nav class="public-nav" aria-label="Account navigation">

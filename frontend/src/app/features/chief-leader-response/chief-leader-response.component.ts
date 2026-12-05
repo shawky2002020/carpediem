@@ -1,3 +1,6 @@
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { LoadingPlaceholderComponent } from '../../shared/components/loading-placeholder/loading-placeholder.component';
+import { StateIllustrationComponent } from '../../shared/components/state-illustration/state-illustration.component';
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
@@ -11,7 +14,7 @@ const cairoDateTime = new Intl.DateTimeFormat('en-GB', {
 
 @Component({
   selector: 'app-chief-leader-response',
-  imports: [RouterLink],
+  imports: [IconComponent, LoadingPlaceholderComponent, StateIllustrationComponent, RouterLink],
   templateUrl: './chief-leader-response.component.html',
   styleUrl: './chief-leader-response.component.scss',
 })

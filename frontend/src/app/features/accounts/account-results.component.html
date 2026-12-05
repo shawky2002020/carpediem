@@ -1,7 +1,7 @@
 <div class="results" [attr.aria-busy]="loading()">
     @if (page(); as data) {
       @if (data.items.length) {
-        <ul class="account-list" aria-label="Account results">
+        <ul class="account-list cd-reveal" aria-label="Account results">
           @for (account of data.items; track account.userId) {
             <li class="account-row">
               <div class="account-row-body">
@@ -18,7 +18,7 @@
             </li>
           }
         </ul>
-        <table class="account-table" aria-label="Account results">
+        <table class="account-table cd-reveal" aria-label="Account results">
           <thead>
             <tr>
               <th scope="col">Account</th>
@@ -46,7 +46,7 @@
         </table>
         <nav class="pagination" aria-label="Account pages">
           <button type="button" class="cd-btn cd-btn--secondary" [disabled]="loading() || !!failed() || data.page <= 1"
-            (click)="pageChange.emit(data.page - 1)">Previous</button>
+            (click)="pageChange.emit(data.page - 1)"><app-icon name="back" size="xs" /> Previous</button>
           <p class="displayed-range">
             @if (!loading() && !failed()) {
               {{ (data.page - 1) * data.pageSize + 1 }}–{{ (data.page - 1) * data.pageSize + data.items.length }}
@@ -54,10 +54,10 @@
             }
           </p>
           <button type="button" class="cd-btn cd-btn--secondary" [disabled]="loading() || !!failed() || !data.hasMore"
-            (click)="pageChange.emit(data.page + 1)">Next</button>
+            (click)="pageChange.emit(data.page + 1)">Next <app-icon name="chevron" size="xs" /></button>
         </nav>
       } @else if (!loading() && !failed()) {
-        <div class="empty-results">
+        <div class="empty-results cd-reveal">
           @if (!data.totalAccounts) {
             <h3>No accounts yet</h3>
           } @else if (view() === 'review' && !data.reviewCount) {
@@ -66,7 +66,7 @@
           } @else {
             <h3>No matching accounts</h3>
             <p>Try a different name or email, or clear the filters.</p>
-            <button type="button" class="cd-btn cd-btn--secondary" (click)="queryReset.emit()">Reset search and filters</button>
+            <button type="button" class="cd-btn cd-btn--secondary" (click)="queryReset.emit()"><app-icon name="refresh" size="xs" /> Reset search and filters</button>
           }
         </div>
       }
@@ -98,6 +98,6 @@
   <a class="details-link" [routerLink]="[account.userId]" [state]="detailNavigation()"
     [attr.aria-label]="action + ' for ' + accountName(account)" [attr.data-account-id]="account.userId"
     (click)="accountOpen.emit({ event: $event, accountId: account.userId })">
-    {{ action }} <app-navigation-icon name="chevron" />
+    {{ action }} <app-icon name="chevron" />
   </a>
 </ng-template>

@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../../shared/components/loading-placeholder/loading-placeholder.component';
 import { afterNextRender, Component, computed, inject, Injector, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -8,6 +9,7 @@ import {
 } from '../data/replacement-assignment.model';
 import { ReplacementAssignmentService } from '../data/replacement-assignment.service';
 import { OperationalSpineComponent } from '../../../shared/components/operational-spine/operational-spine.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 const cairoDateTime = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
@@ -16,7 +18,7 @@ const cairoDateTime = new Intl.DateTimeFormat('en-GB', {
 @Component({
   selector: 'app-replacement-assignment',
   standalone: true,
-  imports: [RouterLink, OperationalSpineComponent],
+  imports: [LoadingPlaceholderComponent, IconComponent, RouterLink, OperationalSpineComponent],
   templateUrl: './replacement-assignment.component.html',
   styleUrls: ['./replacement-assignment.component.scss'],
 })

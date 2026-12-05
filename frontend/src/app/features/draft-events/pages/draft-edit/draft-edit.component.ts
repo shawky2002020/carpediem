@@ -1,3 +1,5 @@
+import { LoadingPlaceholderComponent } from '../../../../shared/components/loading-placeholder/loading-placeholder.component';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { Component, ElementRef, HostListener, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -8,7 +10,7 @@ import { ChiefLeaderAppointment, ChiefLeaderAppointmentService } from '../../../
 
 @Component({
   selector: 'app-draft-edit',
-  imports: [DraftEventFormComponent, RouterLink],
+  imports: [LoadingPlaceholderComponent, IconComponent, DraftEventFormComponent, RouterLink],
   templateUrl: './draft-edit.component.html',
   styleUrl: './draft-edit.component.scss',
 })

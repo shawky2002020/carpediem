@@ -1,6 +1,6 @@
 <section class="cd-attendance-container" aria-labelledby="attendance-page-title">
   <header class="cd-attendance-header">
-    <a routerLink="/dashboard" class="cd-back-link">&larr; Dashboard</a>
+    <a routerLink="/dashboard" class="cd-back-link cd-action-link"><app-icon name="back" size="xs" /> Dashboard</a>
     <h1 id="attendance-page-title" class="cd-page-title">On-Site Attendance Roll Call</h1>
 
     @if (rollSheet(); as sheet) {
@@ -25,13 +25,14 @@
     <div class="cd-alert--error cd-callout cd-callout--danger" role="alert">
       <p>{{ errorMessage() }}</p>
       @if (loadFailed()) {
-        <button type="button" class="cd-btn cd-btn--secondary" (click)="load()" [disabled]="loading()">Reload roll sheet</button>
+        <button type="button" class="cd-btn cd-btn--secondary" (click)="load()" [disabled]="loading()"><app-icon name="refresh" size="xs" /> Reload roll sheet</button>
       }
     </div>
   }
 
   @if (loading() && !rollSheet()) {
-    <p class="cd-loading-state" role="status">Loading attendance roll sheet…</p>
+    <p role="status">Loading attendance roll sheet…</p>
+    <app-loading-placeholder />
   }
 
   @if (rollSheet(); as sheet) {
@@ -60,7 +61,7 @@
         </div>
       </dl>
 
-      <section class="cd-roster-section" aria-labelledby="attendance-roster-heading" [attr.aria-busy]="loading()">
+      <section class="cd-roster-section cd-reveal" aria-labelledby="attendance-roster-heading" [attr.aria-busy]="loading()">
         <div class="cd-roster-heading">
           <div>
             <h2 id="attendance-roster-heading">Volunteer roster</h2>
@@ -75,7 +76,7 @@
               (click)="markAllAttended()"
               [disabled]="loading() || loadFailed() || submitting() || correctionSubmitting()"
               aria-label="Mark all volunteers as attended"
-            >Mark All Attended</button>
+            ><app-icon name="attendance" size="xs" /> Mark All Attended</button>
           }
         </div>
 
@@ -126,7 +127,7 @@
                       (click)="setOutcome(entry.teamAssignmentId, 'Attended')"
                       [disabled]="loading() || loadFailed() || submitting() || correctionSubmitting()"
                       [attr.aria-label]="'Mark ' + entry.volunteerName + ' as attended'"
-                    >Attended</button>
+                      ><app-icon name="check" size="xs" /> Attended</button>
 
                     <button
                       type="button"
@@ -136,7 +137,7 @@
                       (click)="setOutcome(entry.teamAssignmentId, 'NoShow')"
                       [disabled]="loading() || loadFailed() || submitting() || correctionSubmitting()"
                       [attr.aria-label]="'Mark ' + entry.volunteerName + ' as no show'"
-                    >No Show</button>
+                      ><app-icon name="minus" size="xs" /> No Show</button>
                   </div>
                 }
               </div>
@@ -175,7 +176,7 @@
                     <button type="submit" class="cd-btn cd-btn--primary" [disabled]="loading() || loadFailed() || submitting() || correctionSubmitting()">
                       {{ correctionSubmitting() ? 'Saving…' : 'Save' }}
                     </button>
-                    <button type="button" class="cd-btn cd-btn--secondary" (click)="cancelCorrection()" [disabled]="correctionSubmitting()">Cancel</button>
+                    <button type="button" class="cd-btn cd-btn--secondary" (click)="cancelCorrection()" [disabled]="correctionSubmitting()"><app-icon name="close" size="xs" /> Cancel</button>
                   </div>
                 </form>
               }
@@ -200,15 +201,15 @@
               (click)="submit()"
               [disabled]="loading() || loadFailed() || submitting() || correctionSubmitting() || !hasChanges()"
               aria-label="Finalize attendance roll call"
-            >{{ submitting() ? 'Finalizing…' : 'Finalize Roll Call' }}</button>
+            ><app-icon name="attendance" size="xs" /> {{ submitting() ? 'Finalizing…' : 'Finalize Roll Call' }}</button>
           </div>
         }
       </section>
     }
 
     @if (!sheet.isCompleted) {
-      <a class="cd-related-link" [routerLink]="['/events', effectiveEventId(), 'replacement-assignment']">
-        Replacement assignments
+      <a class="cd-related-link cd-action-link" [routerLink]="['/events', effectiveEventId(), 'replacement-assignment']">
+        Replacement assignments <app-icon name="chevron" size="xs" class="cd-link-cue" />
       </a>
     }
   }

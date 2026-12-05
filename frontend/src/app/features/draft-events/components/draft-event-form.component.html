@@ -65,7 +65,9 @@
   }
 
   <div class="form-actions">
-    <button type="button" class="cd-btn cd-btn--secondary secondary" (click)="cancel.emit()" [disabled]="saving">Cancel</button>
-    <button type="submit" class="cd-btn cd-btn--primary primary" [disabled]="saving || locked">{{ saving ? 'Saving…' : submitLabel }}</button>
+    <button type="button" class="cd-btn cd-btn--secondary secondary" (click)="cancel.emit()" [disabled]="saving"><app-icon name="close" size="xs" /> Cancel</button>
+    <button type="submit" class="cd-btn cd-btn--primary primary" [disabled]="saving || locked">
+      <app-icon name="save" size="xs" /> {{ saving ? 'Saving…' : submitLabel }}
+    </button>
   </div>
 </form>

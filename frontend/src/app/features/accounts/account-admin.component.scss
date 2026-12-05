@@ -128,12 +128,17 @@ fieldset p { color: var(--cd-text-secondary); font-size: .875rem; }
   display: flex;
   align-items: center;
   gap: .6rem;
+  padding-inline: var(--cd-space-2);
   min-block-size: var(--cd-touch-target-min);
+  border-radius: var(--cd-radius-control);
+  transition: background-color var(--cd-duration-fast);
   cursor: pointer;
 
   input { flex: none; margin: 0; }
+  &:has(input:checked) { background: var(--cd-bg-subtle); }
 }
 .filter-actions { justify-content: flex-end; padding-block-start: .5rem; }
+.reset-options { margin-inline-end: auto; padding-inline: 0; border: 0; font-size: var(--cd-font-size-sm); }
 
 @container (min-width: 52rem) {
   .query-tools { max-inline-size: 38rem; }

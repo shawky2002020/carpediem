@@ -1,3 +1,6 @@
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
+import { LoadingPlaceholderComponent } from '../../../../shared/components/loading-placeholder/loading-placeholder.component';
+import { StateIllustrationComponent } from '../../../../shared/components/state-illustration/state-illustration.component';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -6,7 +9,7 @@ import { DraftEventsService, DraftSummary } from '../../data/draft-events.servic
 
 @Component({
   selector: 'app-draft-list',
-  imports: [DatePipe, RouterLink],
+  imports: [IconComponent, LoadingPlaceholderComponent, StateIllustrationComponent, DatePipe, RouterLink],
   templateUrl: './draft-list.component.html',
   styleUrl: './draft-list.component.scss',
 })

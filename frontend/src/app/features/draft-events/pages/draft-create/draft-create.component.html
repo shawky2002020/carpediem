@@ -9,13 +9,13 @@
 @if (uncertain()) {
   <div class="cd-callout cd-callout--warning retry-panel" role="alert">
     <p>{{ problem()?.title }}</p>
-    <button type="button" class="cd-btn cd-btn--secondary" data-testid="retry-create" (click)="retry()" [disabled]="saving()">Retry save</button>
+    <button type="button" class="cd-btn cd-btn--secondary" data-testid="retry-create" (click)="retry()" [disabled]="saving()"><app-icon name="refresh" size="xs" /> Retry save</button>
   </div>
 }
 @if (problem()?.code === 'unauthenticated') {
   <section class="cd-callout cd-callout--danger retry-panel" role="alert">
     <p>Your session has expired. Your entered values remain here.</p>
-    <a href="/sign-in" target="_blank" rel="noopener" class="cd-btn cd-btn--secondary">Open sign in</a>
+    <a href="/sign-in" target="_blank" rel="noopener" class="cd-btn cd-btn--secondary"><app-icon name="enter" size="xs" /> Open sign in</a>
   </section>
 } @else if (problem()?.code === 'forbidden') {
   <section class="cd-callout cd-callout--danger retry-panel" role="alert">

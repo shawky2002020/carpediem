@@ -109,14 +109,14 @@
           (click)="cancel()"
           [disabled]="isSubmitting()"
         >
-          Cancel
+          <app-icon name="close" size="xs" /> Cancel
         </button>
         <button
           type="submit"
           class="cd-btn cd-btn--primary cd-button cd-button--primary"
           [disabled]="isSubmitting() || !currentVersion || !!successMessage()"
         >
-          {{ isSubmitting() ? 'Rescheduling...' : 'Confirm Reschedule' }}
+          <app-icon name="clock" size="xs" /> {{ isSubmitting() ? 'Rescheduling...' : 'Confirm Reschedule' }}
         </button>
       </div>
     </form>

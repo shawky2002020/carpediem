@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { IconComponent } from '../icon/icon.component';
 
 const cairoDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Africa/Cairo' });
 const cairoTime = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'Africa/Cairo' });
@@ -10,6 +11,7 @@ const cairoDateTime = new Intl.DateTimeFormat('en-GB', {
 
 @Component({
   selector: 'app-operational-spine',
+  imports: [IconComponent],
   templateUrl: './operational-spine.component.html',
   styleUrl: './operational-spine.component.scss',
 })

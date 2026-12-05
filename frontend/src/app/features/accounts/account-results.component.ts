@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NavigationIconComponent } from '../../layout/navigation-icon.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 import {
   accountName, AccountPage, AccountStatus, accountStatuses, AccountView, roleLabel, secondaryEmail,
 } from './account-directory.service';
@@ -10,7 +10,7 @@ const relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
 @Component({
   selector: 'app-account-results',
-  imports: [NgTemplateOutlet, RouterLink, NavigationIconComponent],
+  imports: [NgTemplateOutlet, RouterLink, IconComponent],
   templateUrl: './account-results.component.html',
   styleUrl: './account-results.component.scss',
 })

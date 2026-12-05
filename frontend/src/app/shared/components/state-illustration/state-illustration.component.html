@@ -1,0 +1,27 @@
+<svg viewBox="0 0 128 96" fill="none" focusable="false">
+  <path class="wash" d="M26 27c16-14 47-17 67-4 17 11 21 32 8 47-13 15-51 18-72 10C7 71 7 44 26 27Z" />
+  <path class="ground" d="M17 81h94m-85 5h18m39 0h18" />
+
+  @switch (subject()) {
+    @case ('ledger') {
+      <path class="line paper" d="M31 24h52a5 5 0 0 1 5 5v46H36a5 5 0 0 1-5-5V24Z" />
+      <path class="line" d="M43 24v51M31 36h-5m5 12h-5m5 12h-5m29-20h22M55 49h22m-22 9h12" />
+      <path class="accent line" d="M79 25v17l5-3 4 3V28a4 4 0 0 0-4-4h-5Z" />
+    }
+    @case ('invitation') {
+      <path class="line paper" d="M29 48 62 24l33 24v25a4 4 0 0 1-4 4H33a4 4 0 0 1-4-4V48Z" />
+      <path class="line paper" d="M43 55V23a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4v32L62 68 43 55Z" />
+      <path class="line" d="m30 49 32 21 32-21m-64 27 20-14m44 14L74 62" />
+      <path class="accent line" d="M62 27c5 7 9 10 9 15a9 9 0 0 1-18 0c0-5 4-9 9-15Z" />
+      <path class="line" d="M62 39v10m0-4 4-4" />
+    }
+    @case ('inbox') {
+      <path class="line paper" d="M27 56l9-28h52l10 28v18a4 4 0 0 1-4 4H31a4 4 0 0 1-4-4V56Z" />
+      <path class="line" d="M27 56h23l4 7h16l4-7h24M45 48h34" />
+      <path class="accent line" d="M62 23c6-8 15-8 23-9-3 9-8 15-20 15l-3-6Z" />
+      <path class="line" d="M58 40c1-10 5-16 15-20" />
+    }
+  }
+
+  <path class="stem" d="M99 77c0-11 3-20 9-27m-10 22c-4-6-7-7-11-9m13 4c5-5 10-7 14-7" />
+</svg>

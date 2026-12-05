@@ -1,18 +1,26 @@
 :root {
-  --cd-travel: 8px;
   --cd-sheet-travel: 16px;
   --cd-press-scale: .98;
+  --cd-motion-route-duration: var(--cd-duration-fast);
+  --cd-motion-route-opacity: .92;
+  --cd-motion-cue-travel: 3px;
+  --cd-motion-entry-opacity: .84;
+  --cd-motion-loading-cycle: 640ms;
 }
 @media (prefers-reduced-motion:no-preference) {
   :where(button[aria-pressed], label:has(input:checked)) {
     transition: background-color var(--cd-duration-fast), color var(--cd-duration-fast),
-      border-color var(--cd-duration-fast), transform var(--cd-duration-fast) var(--cd-ease-standard);
+      border-color var(--cd-duration-fast), scale var(--cd-duration-fast) var(--cd-ease-standard);
   }
-  :where(.cd-alert--success, .cd-callout--success, .form-error-summary) {
+  :where(.cd-empty-state, .cd-reveal, app-loading-placeholder) {
+    animation: cd-reveal var(--cd-duration-normal) var(--cd-ease-enter);
+  }
+  @keyframes cd-reveal { from { opacity: var(--cd-motion-entry-opacity); } }
+  :where(.cd-alert--success, .cd-callout--success, .cd-alert--error, .cd-callout--danger, .form-error-summary, .field-error) {
     animation: cd-feedback var(--cd-duration-normal) var(--cd-ease-enter);
   }
   @keyframes cd-feedback { from {opacity:.68; translate:0 3px;} }
-  :where(button, .cd-btn):active:not(:disabled) { transform:scale(var(--cd-press-scale)); }
+  :where(button, .cd-btn):active:not(:disabled, [aria-disabled='true']) { scale:var(--cd-press-scale); }
   details[open] > :not(summary) { animation:cd-disclose var(--cd-duration-fast) var(--cd-ease-enter); }
   @keyframes cd-disclose { from {opacity:.6; translate:0 -2px;} }
   dialog { opacity:0; translate:0 var(--cd-sheet-travel);
@@ -23,9 +31,25 @@
   @starting-style { dialog[open] { opacity:0; translate:0 var(--cd-sheet-travel); } }
   dialog::backdrop { transition:background-color var(--cd-duration-normal); }
   @starting-style { dialog[open]::backdrop { background-color:transparent; } }
+
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .cd-smooth-disclosure::details-content {
+      interpolate-size: allow-keywords;
+      contain: layout;
+      overflow: clip;
+      overflow-clip-margin: .25rem;
+      block-size: 0;
+      opacity: 0;
+      transition: block-size var(--cd-duration-normal) var(--cd-ease-standard),
+        opacity var(--cd-duration-fast),
+        content-visibility var(--cd-duration-normal) allow-discrete;
+    }
+    .cd-smooth-disclosure[open]::details-content { block-size: auto; opacity: 1; }
+    .cd-smooth-disclosure[open] > :not(summary) { animation: none; }
+  }
 }
 @media (prefers-reduced-motion:reduce) {
-  :root { --cd-duration-fast:0ms; --cd-duration-normal:0ms; --cd-duration-slow:0ms; }
+  :root { --cd-duration-fast:0ms; --cd-duration-normal:0ms; --cd-duration-slow:0ms; --cd-motion-cue-travel:0px; }
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important;
     transition-duration:0s !important; scroll-behavior:auto !important; }
 }

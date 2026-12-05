@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { toApiProblem } from '../../core/http/api.interceptor';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 interface Feedback { id: string; eventTitle: string; kind: string; raterUserName: string; leaderUserName: string | null; rating: number; comment: string | null; submittedAt: string; }
 interface FeedbackPage { items: Feedback[]; page: number; pageSize: number; hasMore: boolean; }
 
 @Component({
+  imports: [IconComponent],
   selector: 'app-feedback-admin',
   template: `<section class="feedback-admin-page cd-reading">
     <header class="page-header">
@@ -50,9 +52,9 @@ interface FeedbackPage { items: Feedback[]; page: number; pageSize: number; hasM
       </li>
     }</ul>
     @if (page() > 1 || hasMore()) { <nav aria-label="Feedback pages" class="pagination-nav">
-      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="page() === 1 || loading()" (click)="load(page() - 1)">Previous</button>
+      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="page() === 1 || loading()" (click)="load(page() - 1)"><app-icon name="back" size="xs" /> Previous</button>
       <span class="page-indicator cd-tabular">Page {{ page() }}</span>
-      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="!hasMore() || loading()" (click)="load(page() + 1)">Next</button>
+      <button type="button" class="cd-btn cd-btn--sm cd-btn--secondary" [disabled]="!hasMore() || loading()" (click)="load(page() + 1)">Next <app-icon name="chevron" size="xs" /></button>
     </nav> }
   </section>`,
   styleUrl: './feedback-admin.component.scss',

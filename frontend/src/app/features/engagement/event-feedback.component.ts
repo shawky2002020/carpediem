@@ -4,6 +4,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 interface LeaderOption { userId: string; userName: string; }
 interface Rating { id: string; kind: string; leaderUserId: string | null; rating: number; comment: string | null; }
@@ -11,7 +12,7 @@ interface FeedbackContext { eventId: string; eventTitle: string; canRateEvent: b
 
 @Component({
   selector: 'app-event-feedback',
-  imports: [NgTemplateOutlet],
+  imports: [IconComponent, NgTemplateOutlet],
   template: `<section class="feedback-page cd-reading">
     <header class="page-header">
       <h1>Event feedback</h1>
@@ -60,7 +61,7 @@ interface FeedbackContext { eventId: string; eventTitle: string; canRateEvent: b
             <textarea id="event-comment" name="comment" maxlength="500" ></textarea>
           </div>
           <button type="submit" class="cd-btn cd-btn--primary" [disabled]="saving()">
-            {{ saving() ? 'Submitting…' : 'Submit rating' }}
+            <app-icon name="send" size="xs" /> {{ saving() ? 'Submitting…' : 'Submit rating' }}
           </button>
         </form>
       }
@@ -75,7 +76,7 @@ interface FeedbackContext { eventId: string; eventTitle: string; canRateEvent: b
                 <textarea [id]="'comment-' + leader.userId" name="comment" maxlength="500" ></textarea>
               </div>
               <button type="submit" class="cd-btn cd-btn--primary" [disabled]="saving()">
-                {{ saving() ? 'Submitting…' : 'Submit rating' }}
+                <app-icon name="send" size="xs" /> {{ saving() ? 'Submitting…' : 'Submit rating' }}
               </button>
             </form>
           }

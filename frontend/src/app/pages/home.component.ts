@@ -1,18 +1,19 @@
+import { IconComponent } from '../shared/components/icon/icon.component';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SessionService } from '../core/auth/session.service';
 
 const destinations = {
-  dashboard: { url: '/dashboard', label: 'Operational dashboard', description: 'Review staffing, upcoming events, and attendance.', action: 'Open dashboard' },
-  drafts: { url: '/draft-events', label: 'Draft events', description: 'Prepare events and appoint Chief Leaders.' },
-  appointments: { url: '/my-appointments', label: 'My appointments', description: 'Review and respond to invitations to lead.', action: 'Review appointments' },
-  notifications: { url: '/notifications', label: 'Notifications', description: 'Open event updates and requests that need your response.', action: 'Open notifications' },
-  profile: { url: '/profile', label: 'My profile', description: 'Review your assignments and participation history.' },
+  dashboard: { icon: 'dashboard', url: '/dashboard', label: 'Operational dashboard', description: 'Review staffing, upcoming events, and attendance.', action: 'Open dashboard' },
+  drafts: { icon: 'drafts', url: '/draft-events', label: 'Draft events', description: 'Prepare events and appoint Chief Leaders.' },
+  appointments: { icon: 'appointments', url: '/my-appointments', label: 'My appointments', description: 'Review and respond to invitations to lead.', action: 'Review appointments' },
+  notifications: { icon: 'inbox', url: '/notifications', label: 'Notifications', description: 'Open event updates and requests that need your response.', action: 'Open notifications' },
+  profile: { icon: 'profile', url: '/profile', label: 'My profile', description: 'Review your assignments and participation history.' },
 } as const;
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [IconComponent, RouterLink],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

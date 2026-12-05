@@ -4,6 +4,7 @@ h1 { @include field.title; }
 .page-heading { padding-block-end:clamp(.8rem,2vw,1.6rem); }
 .page-heading p { margin:0; color:var(--cd-text-secondary); }
 .status-space { color:var(--cd-status-success-fg); }
+.status-space.is-working { color:var(--cd-text-secondary); }
 .status-space:not(:empty) { margin-block:.6rem; }
 .appointment-list { list-style:none; padding:0; margin:0; border-block-start:2px solid var(--cd-text-primary); }
 .appointment-card { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:1rem; align-items:center; padding:1.25rem .4rem; border-block-end:1px solid var(--cd-border-default); text-decoration:none; color:inherit; overflow-wrap:anywhere; }
@@ -11,7 +12,7 @@ h1 { @include field.title; }
 .request-info { display:grid; gap:.35rem; justify-items:start; }
 .request-info strong { font:650 clamp(1.35rem,2.6vw,2.25rem)/1.12 var(--cd-font-display); letter-spacing:-.04em; }
 .appointment-card time { font-size:.9rem; color:var(--cd-text-secondary); }
-.request-arrow { font-size:2rem; color:var(--cd-action-primary); }
+.request-arrow { color:var(--cd-action-primary); }
 .record-heading { padding:0; }
 .record-heading h1 { margin:.3rem 0 1.1rem; font:650 1.32rem/1.16 var(--cd-font-display); letter-spacing:-.035em; }
 .back-link { padding-inline:0; }

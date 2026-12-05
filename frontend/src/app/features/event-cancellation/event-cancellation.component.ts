@@ -3,10 +3,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
 import { EventCancellationContext, EventCancellationService } from './event-cancellation.service';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-event-cancellation',
-  imports: [RouterLink],
+  imports: [IconComponent, RouterLink],
   templateUrl: './event-cancellation.component.html',
   styleUrl: './event-cancellation.component.scss',
 })

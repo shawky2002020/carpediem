@@ -1,11 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { DraftEventFormComponent } from '../features/draft-events/components/draft-event-form.component';
 import { AccountAccessComponent } from '../pages/account-access.component';
-import { NavigationIconComponent } from '../layout/navigation-icon.component';
+import { IconComponent } from '../shared/components/icon/icon.component';
+import { LoadingPlaceholderComponent } from '../shared/components/loading-placeholder/loading-placeholder.component';
+import { StateIllustrationComponent } from '../shared/components/state-illustration/state-illustration.component';
 import { OperationalSpineComponent } from '../shared/components/operational-spine/operational-spine.component';
 
 @Component({
-  imports: [NavigationIconComponent, AccountAccessComponent, DraftEventFormComponent, OperationalSpineComponent],
+  imports: [IconComponent, AccountAccessComponent, DraftEventFormComponent, OperationalSpineComponent, LoadingPlaceholderComponent, StateIllustrationComponent],
   templateUrl: './design-lab.component.html',
   styleUrl: './design-lab.component.scss',
 })
