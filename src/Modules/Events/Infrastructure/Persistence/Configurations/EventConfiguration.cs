@@ -23,6 +23,7 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(eventItem => eventItem.StartDateTime).HasColumnType("datetimeoffset").IsRequired();
         builder.Property(eventItem => eventItem.EndDateTime).HasColumnType("datetimeoffset").IsRequired();
         builder.Property(eventItem => eventItem.Location).HasColumnType("nvarchar(max)").IsRequired();
+        builder.Property(eventItem => eventItem.PickupDetails).HasMaxLength(1000);
         builder.Property(eventItem => eventItem.Notes).HasColumnType("nvarchar(max)");
         builder.Property(eventItem => eventItem.Status).HasConversion<string>().HasColumnType("varchar(20)").IsRequired();
         builder.Property(eventItem => eventItem.CreatedAt).HasColumnType("datetimeoffset").IsRequired();

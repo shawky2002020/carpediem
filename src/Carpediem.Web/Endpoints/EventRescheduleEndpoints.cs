@@ -133,7 +133,7 @@ public static class EventRescheduleEndpoints
                 expectedVersion,
                 actorUserId,
                 correlationId,
-                cancellationToken);
+                cancellationToken, request.Location, request.PickupDetails);
 
             EventRescheduleTelemetry.Record(activity, "rescheduled");
 
@@ -149,7 +149,9 @@ public static class EventRescheduleEndpoints
                 CycleNumber: result.CycleNumber,
                 Version: Convert.ToBase64String(result.Version),
                 RescheduledAt: result.RescheduledAt.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture),
-                NotificationsDispatched: result.NotificationsDispatched);
+                NotificationsDispatched: result.NotificationsDispatched,
+                PickupDetails: result.PickupDetails,
+                RosterPreserved: result.RosterPreserved);
 
             return Results.Ok(responseBody);
         }
@@ -211,7 +213,9 @@ public static class EventRescheduleEndpoints
 public sealed record RescheduleEventRequest(
     DateTimeOffset NewStartDateTime,
     DateTimeOffset NewEndDateTime,
-    string Justification);
+    string Justification,
+    string? Location = null,
+    string? PickupDetails = null);
 
 public sealed record RescheduleEventResponse(
     Guid EventId,
@@ -225,4 +229,6 @@ public sealed record RescheduleEventResponse(
     int CycleNumber,
     string Version,
     string RescheduledAt,
-    int NotificationsDispatched);
+    int NotificationsDispatched,
+    string? PickupDetails = null,
+    bool RosterPreserved = false);

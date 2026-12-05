@@ -15,7 +15,7 @@ public sealed class EfAvailabilityStore(CarpediemDbContext db) : IAvailabilitySt
             from item in db.Events.AsNoTracking()
             join cycle in db.StaffingCycles on item.Id equals cycle.EventId
             where item.Id == eventId && cycle.IsCurrent
-            select new { item.Title, item.Location, item.StartDateTime, item.EndDateTime, item.Status, CycleId = cycle.Id })
+            select new { item.Title, item.Location, item.PickupDetails, item.StartDateTime, item.EndDateTime, item.Status, CycleId = cycle.Id })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (eventItem is null)
@@ -42,7 +42,7 @@ public sealed class EfAvailabilityStore(CarpediemDbContext db) : IAvailabilitySt
             EventStatus: eventItem.Status.ToString(),
             IsChiefLeaderOnEvent: isChiefLeaderOnEvent,
             Itinerary: eventItem.Status == EventStatus.Published
-                ? new PublishedEventItinerary(eventItem.Title, eventItem.Location, eventItem.StartDateTime, eventItem.EndDateTime)
+                ? new PublishedEventItinerary(eventItem.Title, eventItem.Location, eventItem.StartDateTime, eventItem.EndDateTime, eventItem.PickupDetails)
                 : null);
     }
 

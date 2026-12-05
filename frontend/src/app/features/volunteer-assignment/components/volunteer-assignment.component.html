@@ -6,6 +6,7 @@
         <h2 class="event-title">{{ assign.eventTitle }}</h2>
         <div class="event-meta">
           <p class="venue">{{ assign.location }}</p>
+          @if (assign.pickupDetails; as pickup) { <p class="pickup-details"><strong>Pickup or meeting:</strong> {{ pickup }}</p> }
           @let sameDay = day(assign.startDateTime) === day(assign.endDateTime);
           <div class="schedule-caption">
             @if (sameDay) { <time [attr.datetime]="assign.startDateTime">{{ day(assign.startDateTime) }}</time> }

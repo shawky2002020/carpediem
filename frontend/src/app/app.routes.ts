@@ -20,6 +20,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/account-detail.component').then(m => m.AccountDetailComponent) },
     ],
   },
+  {
+    path: 'admin/leaders/:leaderId/profile',
+    title: 'Leader profile · Carpediem',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/leader-history/leader-history.component').then(m => m.LeaderHistoryComponent),
+  },
   { path: 'admin/feedback', title: 'Feedback review · Carpediem', canActivate: [adminGuard], loadComponent: () => import('./features/engagement/feedback-admin.component').then(m => m.FeedbackAdminComponent) },
   { path: 'admin/incidents', title: 'Incident review · Carpediem', canActivate: [adminGuard], loadComponent: () => import('./features/engagement/incident-admin.component').then(m => m.IncidentAdminComponent) },
   { path: 'events/:eventId/feedback', title: 'Event feedback · Carpediem', canActivate: [authenticatedGuard], loadComponent: () => import('./features/engagement/event-feedback.component').then(m => m.EventFeedbackComponent) },
@@ -42,6 +48,18 @@ export const routes: Routes = [
     title: 'Notifications · Carpediem',
     canActivate: [authenticatedGuard],
     loadComponent: () => import('./features/notifications/notification-inbox.component').then(m => m.NotificationInboxComponent),
+  },
+  {
+    path: 'profile/setup',
+    title: 'Set up profile photo · Carpediem',
+    canActivate: [authenticatedGuard],
+    loadComponent: () => import('./features/profile/profile-editor.component').then(m => m.ProfileEditorComponent),
+  },
+  {
+    path: 'profile/edit',
+    title: 'Edit profile · Carpediem',
+    canActivate: [authenticatedGuard],
+    loadComponent: () => import('./features/profile/profile-editor.component').then(m => m.ProfileEditorComponent),
   },
   {
     path: 'profile',

@@ -108,7 +108,8 @@
                               <a [routerLink]="['/events', event.eventId, 'replacement-assignment']">Replacements</a>
                             }
                             @if (session.isAdmin() && event.status === 'Published') {
-                              <a [routerLink]="['/events', event.eventId, 'reschedule']">Reschedule</a>
+                              <a [routerLink]="['/events', event.eventId, 'reschedule']">Edit logistics</a>
+                              <a [routerLink]="['/draft-events', event.eventId, 'chief-leader']">Replace Chief Leader</a>
                               <a [routerLink]="['/events', event.eventId, 'complete']">Complete event</a>
                             }
                             @if (event.status === 'Published' || event.status === 'Completed') {

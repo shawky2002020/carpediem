@@ -28,6 +28,8 @@ public sealed class EfChiefLeaderExternalAcceptanceStore(
             return await strategy.ExecuteAsync(async () =>
             {
                 db.ChangeTracker.Clear();
+                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+                await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
                 await EnsureActiveAdminAsync(actorUserId, cancellationToken);
                 var eventItem = await db.Events.AsNoTracking()
                     .SingleOrDefaultAsync(item => item.Id == eventId, cancellationToken)
@@ -45,11 +47,11 @@ public sealed class EfChiefLeaderExternalAcceptanceStore(
                     !assignment.RowVersion.AsSpan().SequenceEqual(expectedVersion))
                     throw new ChiefLeaderExternalAcceptanceConflictException();
 
-                // No TeamAssignment storage or creation path exists before the Staffing slice.
-                // The Staffing module must replace this fact with its authoritative same-Event lookup.
-                const bool hasActiveTeamAssignmentOnCurrentCycle = false;
+                var hasActiveTeamAssignmentOnCurrentCycle = await db.TeamAssignments.AnyAsync(a =>
+                    a.EventId == eventId && a.UserId == assignment.ChiefLeaderUserId &&
+                    a.Status == Carpediem.Modules.Staffing.Domain.TeamSelection.TeamAssignmentStatus.Active &&
+                    db.StaffingCycles.Any(c => c.Id == a.StaffingCycleId && c.IsCurrent), cancellationToken);
 
-                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
                 assignment.AcceptExternal(actorUserId, acceptedAt,
                     hasActiveTeamAssignmentOnCurrentCycle);
                 db.AuditLogs.Add(auditWriter.Create(assignment, actorUserId, justification,

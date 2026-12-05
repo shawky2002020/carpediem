@@ -28,7 +28,12 @@ public sealed class CarpediemWebApplicationFactory(string connectionString) : We
         builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
-            var settings = new Dictionary<string, string?> { ["ConnectionStrings:Carpediem"] = connectionString };
+            var settings = new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Carpediem"] = connectionString,
+                ["ProfilePhotos:EnforceAfterUtc"] = "2099-01-01T00:00:00Z",
+                ["ProfilePhotos:AllowLegacyRegistration"] = "true",
+            };
             if (AdditionalConfiguration is not null)
                 foreach (var pair in AdditionalConfiguration) settings[pair.Key] = pair.Value;
             configuration.AddInMemoryCollection(settings);

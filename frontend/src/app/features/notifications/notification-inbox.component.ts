@@ -57,12 +57,16 @@ export class NotificationInboxComponent {
     switch (item.notificationType) {
       case 'ChiefLeaderAppointment': return 'Chief Leader appointment';
       case 'ChiefLeaderDeclined': return 'Chief Leader declined';
+      case 'ChiefLeaderHandoffAccepted': return 'Chief Leader handoff accepted';
       case 'EventPublished': return 'Event published';
+      case 'PersonalEventInvitation': return 'Personal event invitation';
       case 'VolunteerSelected': return 'You were selected for a team';
       case 'DirectLeaderAssigned': return 'You were assigned to a team';
       case 'TeamMemberCancelled': return 'Team member cancelled';
       case 'ReplacementLeaderAssigned': return 'You were selected as a replacement';
-      case 'EventRescheduled': return 'Event rescheduled';
+      case 'EventRescheduled':
+        return readNotificationContext(item.contextPayload)['rosterPreserved'] === true
+          ? 'Event logistics updated' : 'Event rescheduled';
       case 'EventCancelled': return 'Event cancelled';
       default: return 'Notification';
     }
@@ -77,6 +81,12 @@ export class NotificationInboxComponent {
       return `${volunteerName ?? 'A team member'} cancelled their assignment for ${eventTitle}${justification ? `. Reason: ${justification}` : '.'}`;
     }
     if (item.notificationType === 'EventRescheduled') {
+      if (payload['rosterPreserved'] === true) {
+        const pickup = typeof payload['pickupDetails'] === 'string' ? payload['pickupDetails'] : null;
+        const location = typeof payload['location'] === 'string' ? payload['location'] : null;
+        const start = typeof payload['newStart'] === 'string' ? this.date(payload['newStart']) : null;
+        return [eventTitle + ' has updated logistics.', start, location, pickup].filter(Boolean).join(' ');
+      }
       const newStart = typeof payload['newStart'] === 'string' ? this.date(payload['newStart']) : null;
       return `${eventTitle} has a new schedule${newStart ? ` starting ${newStart}` : ''}${justification ? `. Reason: ${justification}` : '.'}`;
     }
@@ -102,10 +112,15 @@ export class NotificationInboxComponent {
       case 'ReplacementLeaderAssigned':
         return this.session.isLeader() && eventId ? { label: 'View assignment', link: ['/events', eventId, 'my-assignment'] } : null;
       case 'EventRescheduled':
+        if (readNotificationContext(item.contextPayload)['rosterPreserved'] === true) {
+          return this.session.isLeader() && eventId
+            ? { label: 'View event', link: ['/events', eventId, 'availability'] } : null;
+        }
         return this.session.isLeader() && eventId ? { label: 'Update availability', link: ['/events', eventId, 'availability'] } : null;
       case 'ChiefLeaderAppointment':
         return this.session.isChiefLeader() ? { label: 'Review appointments', link: ['/my-appointments'] } : null;
       case 'EventPublished':
+      case 'PersonalEventInvitation':
         return this.session.isLeader() && eventId ? { label: 'Declare availability', link: ['/events', eventId, 'availability'] } : null;
       default:
         return null;

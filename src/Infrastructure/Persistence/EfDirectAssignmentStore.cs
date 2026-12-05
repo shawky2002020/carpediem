@@ -129,6 +129,8 @@ public sealed class EfDirectAssignmentStore(
         return await strategy.ExecuteAsync(async () =>
         {
             db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
 
             var eventItem = await db.Events
                 .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken)
@@ -192,7 +194,6 @@ public sealed class EfDirectAssignmentStore(
 
             var priorAvailability = priorResponse?.Response.ToString() ?? "NoResponse";
 
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
             var teamAssignment = TeamAssignment.CreateDirectAssignment(
                 cycle.Id,

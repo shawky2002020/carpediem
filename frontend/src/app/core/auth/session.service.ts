@@ -6,6 +6,7 @@ export interface Session {
   userId: string;
   userName: string;
   roles: string[];
+  requiresPhotoSetup?: boolean;
 }
 
 interface AntiforgeryResponse { requestToken: string; }
@@ -24,6 +25,7 @@ export class SessionService {
   readonly isAdmin = computed(() => this.sessionState()?.roles.includes('Admin') === true);
   readonly isChiefLeader = computed(() => this.sessionState()?.roles.includes('ChiefLeader') === true);
   readonly isLeader = computed(() => this.sessionState()?.roles.includes('Leader') === true);
+  readonly requiresPhotoSetup = computed(() => this.sessionState()?.requiresPhotoSetup === true);
   readonly antiforgeryToken = signal<string | null>(null);
 
   ensureLoaded(): Observable<Session | null> {
@@ -53,6 +55,15 @@ export class SessionService {
       tap(session => { this.sessionState.set(session); this.loadedState.set(true); }),
       switchMap(session => this.refreshAntiforgery().pipe(map(() => session))),
     );
+  }
+
+  requirePhotoSetup(): void {
+    this.sessionState.update(session => session ? { ...session, requiresPhotoSetup: true } : session);
+  }
+
+  reload(): Observable<Session | null> {
+    this.loadedState.set(false);
+    return this.ensureLoaded();
   }
 
   logout(): Observable<void> {

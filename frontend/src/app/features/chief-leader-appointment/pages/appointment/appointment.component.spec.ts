@@ -23,6 +23,26 @@ describe('AppointmentComponent', () => {
     acceptedAt: null, acceptanceSource: null, acceptedByUserId: null,
   };
 
+  it('offers replacement nomination while the published incumbent remains active', async () => {
+    const fixture = await createFixture({
+      getContext: vi.fn(() => of({ ...context, eventStatus: 'Published' as const,
+        currentAppointment: { ...appointment, status: 'Active' as const } })), appoint: vi.fn(),
+    });
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Chief Leader handoff');
+    expect(element.textContent).toContain('Nominate replacement');
+    expect(element.querySelectorAll('input[type="radio"]').length).toBe(2);
+  });
+
+  it('requires the successor direct response while Published', async () => {
+    const fixture = await createFixture({
+      getContext: vi.fn(() => of({ ...context, eventStatus: 'Published' as const, currentAppointment: appointment })),
+      appoint: vi.fn(),
+    });
+    expect(fixture.nativeElement.textContent).toContain('current Chief keeps access');
+    expect(fixture.nativeElement.querySelector('.external-open')).toBeNull();
+  });
+
   it('selects one candidate, suppresses duplicate submit, and renders Pending success', async () => {
     const pending = new Subject<ChiefLeaderAppointment>();
     const appoint = vi.fn(() => pending.asObservable());

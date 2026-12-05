@@ -17,6 +17,10 @@ export class TeamSelectionService {
     return this.http.get<TeamSelectionContext>(`/api/events/${eventId}/team-selection`);
   }
 
+  invite(eventId: string, candidateUserId: string): Observable<unknown> {
+    return this.http.post('/api/events/' + eventId + '/invitations/' + candidateUserId, {});
+  }
+
   selectVolunteer(eventId: string, candidateUserId: string): Observable<TeamAssignmentResponse> {
     const payload: SelectVolunteerRequest = { candidateUserId };
     return this.http.post<TeamAssignmentResponse>(

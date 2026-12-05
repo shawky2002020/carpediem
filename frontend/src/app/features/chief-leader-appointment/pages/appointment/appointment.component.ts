@@ -89,7 +89,7 @@ export class AppointmentComponent implements OnInit {
   retry(): void { this.appoint(); }
 
   openExternalAcceptance(): void {
-    if (this.saving() || this.context()?.currentAppointment?.status !== 'Pending') return;
+    if (this.saving() || (this.context()?.currentAppointment?.status !== 'Pending' || this.context()?.eventStatus === 'Published')) return;
     this.recordingExternal.set(true);
     this.problem.set(null);
     this.success.set(null);
@@ -147,22 +147,28 @@ export class AppointmentComponent implements OnInit {
   }
 
   cancel(): void {
-    void this.router.navigate(['/draft-events', this.eventId]);
+    void this.router.navigate(this.context()?.eventStatus === 'Published' ? ['/dashboard'] : ['/draft-events', this.eventId]);
   }
 
   canDeactivate(): boolean {
     if (this.hasUnsavedExternalAcceptance())
       return window.confirm('Leave without recording this external acceptance?');
-    return this.context()?.currentAppointment !== null || !this.selectedCandidateId() ||
+    return !this.hasUnsavedNomination() ||
       window.confirm('Leave without appointing this Chief Leader?');
   }
 
   @HostListener('window:beforeunload', ['$event'])
   beforeUnload(event: BeforeUnloadEvent): void {
     if (!this.hasUnsavedExternalAcceptance() &&
-        (this.context()?.currentAppointment !== null || !this.selectedCandidateId())) return;
+        !this.hasUnsavedNomination()) return;
     event.preventDefault();
     event.returnValue = '';
+  }
+
+  private hasUnsavedNomination(): boolean {
+    const current = this.context()?.currentAppointment;
+    return !!this.selectedCandidateId() && (!current ||
+      (this.context()?.eventStatus === 'Published' && current.status === 'Active'));
   }
 
   private hasUnsavedExternalAcceptance(): boolean {

@@ -57,3 +57,5 @@ textarea { inline-size:100%; resize:vertical; }
   .status-section,.live-region,.assignment-container > .alert-box { grid-column:2; }
   .status-section { margin-block-start:2.8rem; }
 }
+
+.pickup-details { overflow-wrap: anywhere; white-space: pre-wrap; }

@@ -50,7 +50,7 @@ describe('LeaderHistoryComponent', () => {
     const content = fixture.nativeElement.textContent as string;
     expect(content).toContain('My profile');
     expect(content).toContain('Events attended');
-    expect(content).toContain('Self-cancellations');
+    expect(content).toContain('Withdrawals');
     expect(content).toContain('Beach cleanup');
     expect(content).toMatch(/Staffing cycle\s*2 \(historical\)/);
     expect(content).toMatch(/Attendance\s*Attended/);
@@ -61,7 +61,7 @@ describe('LeaderHistoryComponent', () => {
   it('requests a scoped candidate view with event context', async () => {
     await render({ eventId: history.events[0].eventId, leaderId: history.userId });
     expect(service.getLeader).toHaveBeenCalledWith(history.userId, history.events[0].eventId);
-    expect(fixture.nativeElement.textContent).toContain('Leader history');
+    expect(fixture.nativeElement.textContent).toContain('Leader profile');
     expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe(`/events/${history.events[0].eventId}/team-selection`);
   });
 

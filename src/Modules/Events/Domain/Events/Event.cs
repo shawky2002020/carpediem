@@ -30,6 +30,8 @@ public sealed class Event
     public DateTimeOffset EndDateTime { get; private set; }
     public string Location { get; private set; } = string.Empty;
     public string? Notes { get; private set; }
+    public string? PickupDetails { get; private set; }
+    public int OperationalRevision { get; private set; }
     public EventStatus Status { get; private set; }
     public Guid CreatedByUserId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -42,9 +44,10 @@ public sealed class Event
         Guid appointedByUserId,
         DateTimeOffset appointedAt)
     {
-        if (Status != EventStatus.Draft) throw new NotDraftException();
-        if (chiefLeaderAssignments.Any(item => item.Status is
-            ChiefLeaderAssignmentStatus.Pending or ChiefLeaderAssignmentStatus.Active))
+        if (Status is not (EventStatus.Draft or EventStatus.Published)) throw new NotDraftException();
+        if (chiefLeaderAssignments.Any(item => item.Status == ChiefLeaderAssignmentStatus.Pending ||
+            item.Status == ChiefLeaderAssignmentStatus.Active &&
+            (Status == EventStatus.Draft || item.ChiefLeaderUserId == chiefLeaderUserId)))
         {
             throw new ChiefLeaderAlreadyAssignedException();
         }
@@ -93,13 +96,16 @@ public sealed class Event
         if (newStartDateTime >= newEndDateTime)
             throw new ArgumentException("New end time must be after the new start time.", nameof(newEndDateTime));
 
+        var retainCycle = CairoDate(StartDateTime) == CairoDate(newStartDateTime) &&
+            CairoDate(EndDateTime) == CairoDate(newEndDateTime);
         StartDateTime = newStartDateTime;
         EndDateTime = newEndDateTime;
 
         var currentCycle = staffingCycles.Single(cycle => cycle.IsCurrent);
+        if (retainCycle) return currentCycle;
         currentCycle.MarkHistorical();
 
-        var effectiveEventDate = DateOnly.FromDateTime(newStartDateTime.Date);
+        var effectiveEventDate = CairoDate(newStartDateTime);
         var nextCycle = StaffingCycle.CreateNext(
             Id,
             staffingCycles.Max(c => c.CycleNumber) + 1,
@@ -110,6 +116,35 @@ public sealed class Event
         return nextCycle;
     }
 
+    public void UpdateLogistics(string? location, string? pickupDetails)
+    {
+        if (Status != EventStatus.Published)
+            throw new InvalidEventStatusForRescheduleException(Id, Status.ToString());
+        if (location is not null && (string.IsNullOrWhiteSpace(location) || location.Length > 1000))
+            throw new ArgumentException("Location must contain 1 to 1000 characters.", nameof(location));
+        if (pickupDetails?.Length > 1000)
+            throw new ArgumentException("Pickup details must be 1000 characters or fewer.", nameof(pickupDetails));
+        if (location is not null) Location = location.Trim();
+        if (pickupDetails is not null) PickupDetails = pickupDetails.Trim();
+        OperationalRevision++;
+    }
+
+    public void AcceptChiefLeader(ChiefLeaderAssignment offer, Guid actorUserId,
+        DateTimeOffset acceptedAt, bool hasActiveTeamAssignmentOnCurrentCycle)
+    {
+        if (Status is not (EventStatus.Draft or EventStatus.Published) ||
+            !chiefLeaderAssignments.Contains(offer))
+            throw new ChiefLeaderResponseStateException();
+        // Validate the offer and roster before changing the incumbent.
+        offer.AcceptDirect(actorUserId, acceptedAt, hasActiveTeamAssignmentOnCurrentCycle);
+        foreach (var incumbent in chiefLeaderAssignments.Where(a => a.Id != offer.Id &&
+            a.Status == ChiefLeaderAssignmentStatus.Active)) incumbent.Supersede(acceptedAt);
+        OperationalRevision++;
+    }
+
+    private static DateOnly CairoDate(DateTimeOffset value) => DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTime(value, TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo")).Date);
+
     public void Complete(DateTimeOffset completedAt, Guid? actorUserId = null)
     {
         if (Status != EventStatus.Published)
@@ -118,6 +153,8 @@ public sealed class Event
         if (completedAt.Offset != TimeSpan.Zero)
             throw new ArgumentException("Completion time must be UTC.", nameof(completedAt));
 
+        foreach (var offer in chiefLeaderAssignments.Where(a => a.Status == ChiefLeaderAssignmentStatus.Pending))
+            offer.Expire(completedAt);
         Status = EventStatus.Completed;
     }
 
@@ -127,6 +164,8 @@ public sealed class Event
         if (cancelledAt.Offset != TimeSpan.Zero) throw new ArgumentException("Cancellation time must be UTC.", nameof(cancelledAt));
         if (Status is not (EventStatus.Draft or EventStatus.Published))
             throw new InvalidOperationException("Only Draft or Published Events can be cancelled.");
+        foreach (var offer in chiefLeaderAssignments.Where(a => a.Status == ChiefLeaderAssignmentStatus.Pending))
+            offer.Expire(cancelledAt);
         Status = EventStatus.Cancelled;
     }
 

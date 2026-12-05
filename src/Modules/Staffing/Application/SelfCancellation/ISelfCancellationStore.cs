@@ -32,7 +32,8 @@ public sealed record MyAssignmentContextResult(
     DateTimeOffset? CancelledAt,
     string? CancellationReason,
     bool IsWindowOpen,
-    string Version);
+    string Version,
+    string? PickupDetails = null);
 
 public sealed record SelfCancellationResult(
     Guid Id,

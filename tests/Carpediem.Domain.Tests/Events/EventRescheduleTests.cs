@@ -124,7 +124,7 @@ public sealed class EventRescheduleTests
         var publishedEvent = CreatePublishedEvent();
         var adminId = Guid.NewGuid();
         var t1 = new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero);
-        var s1 = new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
+        var s1 = new DateTimeOffset(2026, 11, 2, 9, 0, 0, TimeSpan.Zero);
         var e1 = s1.AddHours(4);
 
         var cycle2 = publishedEvent.Reschedule(s1, e1, adminId, t1);

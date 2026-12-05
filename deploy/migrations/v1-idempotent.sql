@@ -856,3 +856,221 @@ END;
 
 COMMIT;
 GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    DROP INDEX [IX_EventFeedback_LeaderUserId] ON [engagement].[EventFeedback];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [events].[ChiefLeaderAssignments] DROP CONSTRAINT [CK_ChiefLeaderAssignments_Status];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [engagement].[IncidentReports] ADD [SubjectLeaderUserId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [events].[Events] ADD [OperationalRevision] int NOT NULL DEFAULT 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [events].[Events] ADD [PickupDetails] nvarchar(1000) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [engagement].[EventFeedback] ADD [ShareCommentWithLeader] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [events].[ChiefLeaderAssignments] ADD [EndedAt] datetimeoffset NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE TABLE [identity].[LeaderProfiles] (
+        [UserId] uniqueidentifier NOT NULL,
+        [FullName] nvarchar(200) NOT NULL,
+        [Phone] nvarchar(40) NOT NULL,
+        [Location] nvarchar(200) NOT NULL,
+        [School] nvarchar(200) NULL,
+        [SchoolNotApplicable] bit NOT NULL,
+        [University] nvarchar(200) NULL,
+        [UniversityNotApplicable] bit NOT NULL,
+        [Skills] nvarchar(1000) NOT NULL,
+        [Languages] nvarchar(500) NOT NULL,
+        [JoinedAt] datetimeoffset NULL,
+        [Version] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_LeaderProfiles] PRIMARY KEY ([UserId]),
+        CONSTRAINT [CK_LeaderProfiles_School] CHECK (([SchoolNotApplicable] = 1 AND [School] IS NULL) OR ([SchoolNotApplicable] = 0 AND [School] IS NOT NULL AND LEN([School]) > 0)),
+        CONSTRAINT [CK_LeaderProfiles_University] CHECK (([UniversityNotApplicable] = 1 AND [University] IS NULL) OR ([UniversityNotApplicable] = 0 AND [University] IS NOT NULL AND LEN([University]) > 0)),
+        CONSTRAINT [FK_LeaderProfiles_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [identity].[Users] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE TABLE [staffing].[PersonalEventInvitations] (
+        [Id] uniqueidentifier NOT NULL,
+        [EventId] uniqueidentifier NOT NULL,
+        [StaffingCycleId] uniqueidentifier NOT NULL,
+        [RecipientUserId] uniqueidentifier NOT NULL,
+        [SentByUserId] uniqueidentifier NOT NULL,
+        [SentAt] datetimeoffset NOT NULL,
+        CONSTRAINT [PK_PersonalEventInvitations] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_PersonalEventInvitations_Events_EventId] FOREIGN KEY ([EventId]) REFERENCES [events].[Events] ([Id]),
+        CONSTRAINT [FK_PersonalEventInvitations_StaffingCycles_StaffingCycleId] FOREIGN KEY ([StaffingCycleId]) REFERENCES [events].[StaffingCycles] ([Id]),
+        CONSTRAINT [FK_PersonalEventInvitations_Users_RecipientUserId] FOREIGN KEY ([RecipientUserId]) REFERENCES [identity].[Users] ([Id]),
+        CONSTRAINT [FK_PersonalEventInvitations_Users_SentByUserId] FOREIGN KEY ([SentByUserId]) REFERENCES [identity].[Users] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE TABLE [identity].[ProfilePhotos] (
+        [UserId] uniqueidentifier NOT NULL,
+        [Content] varbinary(max) NOT NULL,
+        [MediaType] nvarchar(30) NOT NULL,
+        [Width] int NOT NULL,
+        [Height] int NOT NULL,
+        [UpdatedAt] datetimeoffset NOT NULL,
+        [Version] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_ProfilePhotos] PRIMARY KEY ([UserId]),
+        CONSTRAINT [CK_ProfilePhotos_Normalized] CHECK ([MediaType] = 'image/jpeg' AND [Width] BETWEEN 1 AND 1024 AND [Height] BETWEEN 1 AND 1024 AND DATALENGTH([Content]) BETWEEN 1 AND 5242880),
+        CONSTRAINT [FK_ProfilePhotos_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [identity].[Users] ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE INDEX [IX_IncidentReports_SubjectLeaderUserId_ReviewedAt] ON [engagement].[IncidentReports] ([SubjectLeaderUserId], [ReviewedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM [engagement].[EventFeedback]
+        WHERE [Kind] = 'Leader' AND [LeaderUserId] IS NOT NULL
+        GROUP BY [EventId], [LeaderUserId] HAVING COUNT(*) > 1
+    )
+        THROW 51001, 'Resolve duplicate Chief ratings before applying this migration. Existing ratings were preserved.', 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_EventFeedback_EventId_LeaderUserId] ON [engagement].[EventFeedback] ([EventId], [LeaderUserId]) WHERE [Kind] = ''Leader'' AND [LeaderUserId] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE INDEX [IX_EventFeedback_LeaderUserId_SubmittedAt] ON [engagement].[EventFeedback] ([LeaderUserId], [SubmittedAt]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [events].[ChiefLeaderAssignments] ADD CONSTRAINT [CK_ChiefLeaderAssignments_Status] CHECK ([Status] IN (''Pending'',''Active'',''Declined'',''Superseded'',''Expired''))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE INDEX [IX_PersonalEventInvitations_EventId] ON [staffing].[PersonalEventInvitations] ([EventId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE INDEX [IX_PersonalEventInvitations_RecipientUserId] ON [staffing].[PersonalEventInvitations] ([RecipientUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE INDEX [IX_PersonalEventInvitations_SentByUserId] ON [staffing].[PersonalEventInvitations] ([SentByUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_PersonalEventInvitations_StaffingCycleId_RecipientUserId] ON [staffing].[PersonalEventInvitations] ([StaffingCycleId], [RecipientUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    ALTER TABLE [engagement].[IncidentReports] ADD CONSTRAINT [FK_IncidentReports_Users_SubjectLeaderUserId] FOREIGN KEY ([SubjectLeaderUserId]) REFERENCES [identity].[Users] ([Id]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202204543_LeaderProfilesEventOperations'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261202204543_LeaderProfilesEventOperations', N'10.0.12');
+END;
+
+COMMIT;
+GO

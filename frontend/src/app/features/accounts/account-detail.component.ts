@@ -2,7 +2,7 @@ import { DatePipe, Location } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { toApiProblem } from '../../core/http/api.interceptor';
 import { HasPendingChanges } from '../../core/routing/pending-changes.guard';
@@ -21,7 +21,7 @@ const historyLabels: Record<string, string> = {
 
 @Component({
   selector: 'app-account-detail',
-  imports: [DatePipe, NavigationIconComponent],
+  imports: [DatePipe, NavigationIconComponent, RouterLink],
   templateUrl: './account-detail.component.html',
   styleUrl: './account-detail.component.scss',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },

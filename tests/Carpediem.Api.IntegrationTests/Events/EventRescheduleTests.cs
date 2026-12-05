@@ -73,7 +73,8 @@ public sealed class EventRescheduleTests(SqlServerFixture sqlServer)
 
         Assert.False(cycle1.IsCurrent);
         Assert.True(cycle2.IsCurrent);
-        Assert.Equal(DateOnly.FromDateTime(newStart.Date), cycle2.EffectiveEventDate);
+        Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(newStart,
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo")).Date), cycle2.EffectiveEventDate);
 
         // Verify notifications created
         var notifications = await db.InPlatformNotifications

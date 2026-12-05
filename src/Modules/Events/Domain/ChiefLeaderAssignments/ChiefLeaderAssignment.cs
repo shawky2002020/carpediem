@@ -14,6 +14,7 @@ public sealed class ChiefLeaderAssignment
     public string? AcceptanceSource { get; private set; }
     public Guid? AcceptedByUserId { get; private set; }
     public DateTimeOffset? DeclinedAt { get; private set; }
+    public DateTimeOffset? EndedAt { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
     public void AcceptDirect(Guid actorUserId, DateTimeOffset acceptedAt,
@@ -45,6 +46,21 @@ public sealed class ChiefLeaderAssignment
         AcceptedAt = acceptedAt;
         AcceptedByUserId = adminUserId;
         AcceptanceSource = "AdminExternal";
+    }
+
+    public void Expire(DateTimeOffset endedAt)
+    {
+        ValidatePendingUtc(endedAt);
+        Status = ChiefLeaderAssignmentStatus.Expired;
+        EndedAt = endedAt;
+    }
+
+    internal void Supersede(DateTimeOffset endedAt)
+    {
+        if (Status != ChiefLeaderAssignmentStatus.Active)
+            throw new ChiefLeaderResponseStateException();
+        Status = ChiefLeaderAssignmentStatus.Superseded;
+        EndedAt = endedAt;
     }
 
     private void ValidateDirectResponse(Guid actorUserId, DateTimeOffset respondedAt)

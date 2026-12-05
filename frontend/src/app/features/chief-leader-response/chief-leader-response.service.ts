@@ -9,7 +9,8 @@ export interface ChiefLeaderResponse {
   startDateTime: string;
   endDateTime: string;
   location: string;
-  status: 'Pending' | 'Active' | 'Declined';
+  status: 'Pending' | 'Active' | 'Declined' | 'Superseded' | 'Expired';
+  eventStatus?: 'Draft' | 'Published' | 'Completed' | 'Cancelled';
   appointedAt: string;
   acceptedAt: string | null;
   declinedAt: string | null;

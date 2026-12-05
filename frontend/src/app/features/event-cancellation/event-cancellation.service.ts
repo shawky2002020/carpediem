@@ -6,6 +6,10 @@ export interface EventCancellationContext {
   title: string;
   status: string;
   version: string;
+  startDateTime?: string;
+  endDateTime?: string;
+  location?: string;
+  pickupDetails?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

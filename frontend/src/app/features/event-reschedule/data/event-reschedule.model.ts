@@ -2,6 +2,8 @@ export interface RescheduleEventRequest {
   newStartDateTime: string;
   newEndDateTime: string;
   justification: string;
+  location?: string;
+  pickupDetails?: string;
 }
 
 export interface RescheduleEventResponse {
@@ -17,4 +19,6 @@ export interface RescheduleEventResponse {
   version: string;
   rescheduledAt: string;
   notificationsDispatched: number;
+  pickupDetails?: string | null;
+  rosterPreserved?: boolean;
 }

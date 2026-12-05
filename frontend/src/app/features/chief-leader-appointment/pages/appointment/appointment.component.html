@@ -1,7 +1,7 @@
-<a class="cd-btn cd-btn--subtle cd-btn--sm back-link" [routerLink]="['/draft-events', eventId]">← Back to Draft Event</a>
+<a class="cd-btn cd-btn--subtle cd-btn--sm back-link" [routerLink]="context()?.eventStatus === 'Published' ? ['/dashboard'] : ['/draft-events', eventId]">← Back to event</a>
 
 <header class="page-heading">
-  <h1>Appoint Chief Leader</h1>
+  <h1>{{ context()?.eventStatus === 'Published' ? 'Chief Leader handoff' : 'Appoint Chief Leader' }}</h1>
   @if (context(); as appointmentContext) {
     <p>{{ appointmentContext.eventTitle }}</p>
   } @else {
@@ -19,7 +19,7 @@
   <section class="cd-callout cd-callout--danger message error" role="alert">
     <h2>{{ problem()?.title }}</h2>
     @if (problem()?.code === 'event_not_found') { <p>This Draft Event could not be found.</p> }
-    @else if (problem()?.code === 'not_draft') { <p>This Event is no longer in Draft.</p> }
+    @else if (problem()?.code === 'not_draft') { <p>Chief appointments are available for Draft and Published events. Completed events cannot be handed over.</p> }
     @else if (problem()?.code === 'forbidden') { <p>You do not have access to Chief Leader appointment.</p> }
     @else { <p>Try loading the appointment again.</p><button type="button" class="cd-btn cd-btn--secondary" (click)="load()">Retry</button> }
   </section>
@@ -33,7 +33,9 @@
       <h2 id="current-appointment-title">{{ appointment.candidate.userName }}</h2>
       @if (appointment.status === 'Pending') {
         <p>This Chief Leader has been appointed and is awaiting a response.</p>
-        @if (!recordingExternal()) {
+        @if (appointmentContext.eventStatus === 'Published') {
+          <p>The current Chief keeps access until this candidate accepts. Offers end when the event completes.</p>
+        } @else if (!recordingExternal()) {
           <button class="cd-btn cd-btn--secondary secondary external-open" type="button" (click)="openExternalAcceptance()">
             Record external acceptance
           </button>
@@ -73,10 +75,11 @@
           </form>
         }
       } @else {
-        <p>This Chief Leader has accepted. This Event remains in Draft.</p>
+        <p>{{ appointmentContext.eventStatus === 'Published' ? 'This Chief leads the event until a replacement accepts.' : 'This Chief Leader has accepted. This Event remains in Draft.' }}</p>
       }
     </section>
-  } @else {
+  }
+  @if (!appointmentContext.currentAppointment || (appointmentContext.eventStatus === 'Published' && appointmentContext.currentAppointment.status === 'Active')) {
     @if (problem()) {
       <section class="cd-callout cd-callout--danger message error" role="alert">
         <h2>{{ problem()?.title }}</h2>
@@ -115,7 +118,7 @@
       <div class="actions">
         <button class="cd-btn cd-btn--primary primary" type="button" (click)="appoint()"
           [disabled]="!selectedCandidateId() || saving() || uncertain()">
-          {{ saving() ? 'Appointing…' : 'Appoint Chief Leader' }}
+          {{ saving() ? 'Appointing…' : (appointmentContext.eventStatus === 'Published' ? 'Nominate replacement' : 'Appoint Chief Leader') }}
         </button>
         <button class="cd-btn cd-btn--secondary secondary" type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
       </div>

@@ -174,11 +174,11 @@ public static class ChiefLeaderAppointmentEndpoints
         }
         catch (ChiefLeaderAppointmentNotFoundException)
         {
-            return ApiProblemDetailsService.Problem(context, 404, "event_not_found", "Draft Event was not found.");
+            return ApiProblemDetailsService.Problem(context, 404, "event_not_found", "Event was not found.");
         }
         catch (NotDraftException)
         {
-            return ApiProblemDetailsService.Problem(context, 409, "not_draft", "The Event is no longer a Draft.");
+            return ApiProblemDetailsService.Problem(context, 409, "not_draft", "Chief appointment requires a Draft or Published event. Completed events cannot be handed over.");
         }
         catch (UnauthorizedAccessException)
         {
@@ -240,12 +240,12 @@ public static class ChiefLeaderAppointmentEndpoints
         catch (ChiefLeaderAppointmentNotFoundException)
         {
             ChiefLeaderAppointmentTelemetry.Record(activity, "event_not_found");
-            return ApiProblemDetailsService.Problem(context, 404, "event_not_found", "Draft Event was not found.");
+            return ApiProblemDetailsService.Problem(context, 404, "event_not_found", "Event was not found.");
         }
         catch (NotDraftException)
         {
             ChiefLeaderAppointmentTelemetry.Record(activity, "not_draft");
-            return ApiProblemDetailsService.Problem(context, 409, "not_draft", "The Event is no longer a Draft.");
+            return ApiProblemDetailsService.Problem(context, 409, "not_draft", "Chief appointment requires a Draft or Published event. Completed events cannot be handed over.");
         }
         catch (ChiefLeaderAlreadyAssignedException)
         {

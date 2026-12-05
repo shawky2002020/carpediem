@@ -3,9 +3,16 @@
     <a [routerLink]="['/events', eventId(), 'team-selection']" class="back-link cd-btn cd-btn--subtle cd-btn--sm">
       &larr; Back to team selection
     </a>
+  } @else if (viewedLeaderId(); as leaderId) {
+    <a [routerLink]="['/admin/accounts', leaderId]" class="back-link cd-btn cd-btn--subtle cd-btn--sm">
+      &larr; Back to account
+    </a>
   }
   <header class="profile-header">
-    <h1 id="history-title">{{ isOwn() ? 'My profile' : 'Leader history' }}</h1>
+    <h1 id="history-title">{{ isOwn() ? 'My profile' : 'Leader profile' }}</h1>
+    @if (isOwn() && history()) {
+      <a routerLink="/profile/edit" class="cd-btn cd-btn--secondary">Edit profile</a>
+    }
   </header>
 
   @if (loading()) {
@@ -18,15 +25,96 @@
   } @else if (history(); as profile) {
     <div class="profile-summary">
       <div class="profile-identity">
-        <span class="initial" aria-hidden="true">{{ profile.userName.slice(0, 1).toLocaleUpperCase() }}</span>
-        <h2>{{ profile.userName }}</h2>
+        @if (profile.profile?.hasPhoto && !photoFailed()) {
+          <img class="profile-photo" [src]="photoUrl(profile.userId)" width="72" height="72" alt="" (error)="photoFailed.set(true)">
+        } @else {
+          <span class="initial" aria-hidden="true">{{ (profile.profile?.fullName || profile.userName).slice(0, 1).toLocaleUpperCase() }}</span>
+        }
+        <div class="identity-text">
+          <h2>{{ profile.profile?.fullName || profile.userName }}</h2>
+          @if (profile.profile?.fullName) { <p class="profile-handle">{{ profile.userName }}</p> }
+        </div>
       </div>
       <dl class="counts" aria-label="Participation counts">
         <div><dt>Events attended</dt><dd class="cd-tabular">{{ profile.eventsAttended }}</dd></div>
         <div><dt>No-shows</dt><dd class="cd-tabular">{{ profile.noShows }}</dd></div>
-        <div><dt>Self-cancellations</dt><dd class="cd-tabular">{{ profile.selfCancellations }}</dd></div>
+        <div><dt>Withdrawals</dt><dd class="cd-tabular">{{ profile.selfCancellations }}</dd></div>
       </dl>
     </div>
+
+    <div class="profile-panels">
+      @if (profile.profile; as person) {
+        <section class="profile-panel" aria-labelledby="profile-details-title">
+          <h2 id="profile-details-title">Profile details</h2>
+          <dl class="profile-facts">
+            <div class="profile-contact"><dt>Phone</dt><dd>@if (person.phone) { <a [href]="'tel:' + person.phone">{{ person.phone }}</a> } @else { Not recorded }</dd></div>
+            <div class="profile-contact"><dt>Email</dt><dd>@if (person.email) { <a [href]="'mailto:' + person.email">{{ person.email }}</a> } @else { Not recorded }</dd></div>
+            <div><dt>Roles</dt><dd>{{ person.roles.join(', ').replace('ChiefLeader','Chief Leader') || 'Not recorded' }}</dd></div>
+            <div><dt>Join date</dt><dd>{{ person.joinedAt ? calendarDate(person.joinedAt) : 'Not recorded' }}</dd></div>
+            <div><dt>Location</dt><dd>{{ person.location || 'Not recorded' }}</dd></div>
+            <div><dt>Languages</dt><dd>{{ person.languages || 'Not recorded' }}</dd></div>
+            <div><dt>School</dt><dd>{{ person.schoolNotApplicable ? 'Not applicable' : (person.school || 'Not recorded') }}</dd></div>
+            <div><dt>University</dt><dd>{{ person.universityNotApplicable ? 'Not applicable' : (person.university || 'Not recorded') }}</dd></div>
+            <div class="profile-facts-wide"><dt>Skills</dt><dd>{{ person.skills || 'Not recorded' }}</dd></div>
+          </dl>
+        </section>
+      }
+      @if (profile.activity; as activity) {
+        <section class="profile-panel" aria-labelledby="profile-activity-title">
+          <h2 id="profile-activity-title">Participation</h2>
+          <dl class="profile-facts profile-rates">
+            <div><dt>Attendance rate</dt><dd>{{ activity.attendanceRate == null ? 'No recorded outcomes' : activity.attendanceRate + '%' }}</dd></div>
+            <div><dt>Commitment rate</dt><dd>{{ activity.commitmentRate == null ? 'No recorded outcomes' : activity.commitmentRate + '%' }}</dd></div>
+          </dl>
+          <dl class="profile-facts">
+            <div><dt>Recorded announcements</dt><dd>{{ activity.announcements }}</dd></div>
+            <div><dt>Personal invitations</dt><dd>{{ activity.invitations }}</dd></div>
+            <div><dt>Times available</dt><dd>{{ activity.timesAvailable }}</dd></div>
+            <div><dt>Times selected</dt><dd>{{ activity.timesSelected }}</dd></div>
+            <div><dt>Confirmed placements</dt><dd>{{ activity.confirmedPlacements }}</dd></div>
+            <div><dt>Last event attended</dt><dd>{{ activity.lastEventDate ? calendarDate(activity.lastEventDate) : 'Not recorded' }}</dd></div>
+          </dl>
+        </section>
+      }
+    </div>
+
+    @if (isOwn() && profile.ratings; as ratings) {
+      <section class="profile-records" aria-labelledby="profile-feedback-title">
+        <h2 id="profile-feedback-title">Feedback received</h2>
+        @if (!ratings.length) { <p class="empty-state">No ratings yet.</p> }
+        @else {
+          <ul class="event-list">
+            @for (rating of ratings; track rating.id) {
+              <li class="profile-record">
+                <div><h3>{{ rating.eventTitle }}</h3>
+                  <time [attr.datetime]="rating.submittedAt">{{ dateTime(rating.submittedAt) }}</time></div>
+                <span class="cd-badge cd-badge--success">{{ rating.rating }} out of 5</span>
+                @if (rating.sharedComment) { <p>{{ rating.sharedComment }}</p> }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+    @if (!isOwn() && profile.reviewedIncidents; as incidents) {
+      <section class="profile-records" aria-labelledby="profile-incidents-title">
+        <h2 id="profile-incidents-title">Reviewed incidents</h2>
+        @if (!incidents.length) { <p class="empty-state">No reviewed reports about this Leader.</p> }
+        @else {
+          <ul class="event-list">
+            @for (incident of incidents; track incident.id) {
+              <li class="profile-incident">
+                <details>
+                  <summary>{{ incident.title }}</summary>
+                  <p class="incident-context">{{ incident.eventTitle }} · <time [attr.datetime]="incident.occurredAt">{{ dateTime(incident.occurredAt) }}</time></p>
+                  <p class="incident-narrative">{{ incident.description }}</p>
+                </details>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
 
     <h2>Event history</h2>
     @if (profile.events.length === 0) {

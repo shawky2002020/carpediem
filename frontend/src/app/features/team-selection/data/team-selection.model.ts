@@ -22,6 +22,8 @@ export interface TeamSelectionContext {
   isWindowOpen: boolean;
   availableCandidates: AvailableCandidate[];
   activeTeam: ActiveTeamMember[];
+  canInvite?: boolean;
+  invitedLeaderIds?: string[];
 }
 
 export interface SelectVolunteerRequest {

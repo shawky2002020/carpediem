@@ -21,7 +21,8 @@ public sealed class EfEventCancellationStore(
         await RequireAdminAsync(actorUserId);
         var item = await db.Events.AsNoTracking().SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken);
         return item is null ? null : new EventCancellationContext(
-            item.Id, item.Title, item.Status.ToString(), Convert.ToBase64String(item.RowVersion));
+            item.Id, item.Title, item.Status.ToString(), Convert.ToBase64String(item.RowVersion),
+            item.StartDateTime, item.EndDateTime, item.Location, item.PickupDetails);
     }
 
     public async Task<EventCancellationResult> CancelAsync(
@@ -38,7 +39,8 @@ public sealed class EfEventCancellationStore(
         {
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            var item = await db.Events.Include(e => e.StaffingCycles)
+            await EventOperationGate.AcquireAsync(db, eventId, cancellationToken);
+            var item = await db.Events.Include(e => e.StaffingCycles).Include(e => e.ChiefLeaderAssignments)
                 .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken)
                 ?? throw new KeyNotFoundException("Event not found.");
             if (!item.RowVersion.AsSpan().SequenceEqual(expectedVersion))

@@ -35,6 +35,7 @@ export class TeamSelectionComponent implements OnInit {
   readonly context = signal<TeamSelectionContext | null>(null);
   readonly directCandidates = signal<DirectAssignmentCandidate[]>([]);
   readonly loading = signal(true);
+  readonly invitingId = signal<string | null>(null);
   readonly submittingId = signal<string | null>(null);
   readonly statusMessage = signal<string | null>(null);
   readonly problem = signal<ApiProblem | null>(null);
@@ -99,6 +100,29 @@ export class TeamSelectionComponent implements OnInit {
           this.directProblem.set(toApiProblem(error, 'Could not load direct assignment candidates.'));
         },
       });
+  }
+
+  invite(candidate: AvailableCandidate | DirectAssignmentCandidate): void {
+    const id = this.effectiveEventId();
+    if (!id || !this.context()?.canInvite || this.invitingId() || this.isInvited(candidate.userId)) return;
+    this.invitingId.set(candidate.userId);
+    this.statusMessage.set(null);
+    this.problem.set(null);
+    this.service.invite(id, candidate.userId)
+      .pipe(finalize(() => this.invitingId.set(null)))
+      .subscribe({
+        next: () => {
+          this.context.update(value => value
+            ? { ...value, invitedLeaderIds: [...(value.invitedLeaderIds ?? []), candidate.userId] }
+            : value);
+          this.statusMessage.set('Personal invitation sent to ' + candidate.userName + '.');
+        },
+        error: error => this.problem.set(toApiProblem(error, 'Could not send an invitation.')),
+      });
+  }
+
+  isInvited(userId: string): boolean {
+    return this.context()?.invitedLeaderIds?.includes(userId) ?? false;
   }
 
   selectVolunteer(candidate: AvailableCandidate, event?: MouseEvent): void {

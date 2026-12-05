@@ -79,6 +79,9 @@ public sealed class LeaderHistoryTests(SqlServerFixture sqlServer)
         Assert.Equal(1, after.EventsAttended);
         Assert.Equal(0, after.NoShows);
         Assert.Equal(1, after.SelfCancellations);
+        var extended = await harness.Client.GetFromJsonAsync<Carpediem.Modules.Identity.Application.LeaderHistoryResult>($"/api/leaders/{leaderId}/history");
+        Assert.Equal(100, extended?.Activity?.AttendanceRate);
+        Assert.Equal(50, extended?.Activity?.CommitmentRate);
         Assert.Equal(3, after.Events.Length);
         Assert.Equal(2, after.Events.Count(e => !e.IsCurrentCycle && e.AttendanceOutcome is null));
         Assert.Equal(1, after.Events.Count(e => e.SelfCancelled));
@@ -142,6 +145,59 @@ public sealed class LeaderHistoryTests(SqlServerFixture sqlServer)
         Assert.Equal(HttpStatusCode.NotFound,
             (await harness.Client.GetAsync($"/api/leaders/{Guid.NewGuid()}/history")).StatusCode);
     }
+
+    [Fact]
+    public async Task InvitationIsChiefScopedAndCountsSeparatelyFromAnnouncementWithoutChangingStaffing()
+    {
+        await using var harness = await DraftApiTestHarness.StartAsync(sqlServer);
+        var leaderId = await harness.SeedUserAsync("invite.leader", true, CarpediemRoles.Leader);
+        var chiefId = await harness.SeedUserAsync("invite.chief", true, CarpediemRoles.ChiefLeader);
+        var otherChiefId = await harness.SeedUserAsync("invite.unrelated", true, CarpediemRoles.ChiefLeader);
+        var eventId = await SeedPublishedEventAsync(harness, chiefId);
+        await using (var scope = harness.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CarpediemDbContext>();
+            db.InPlatformNotifications.Add(Carpediem.Modules.Notifications.Domain.InPlatformNotification.EventPublished(
+                leaderId, eventId, DateTimeOffset.UtcNow, "{}"));
+            await db.SaveChangesAsync();
+        }
+        var invitationPath = $"/api/events/{eventId}/invitations/{leaderId}";
+        harness.Factory.ActorRole = CarpediemRoles.ChiefLeader;
+        harness.Factory.ActorUserId = otherChiefId;
+        var rejected = await InviteAsync(harness, invitationPath);
+        Assert.Equal(HttpStatusCode.Forbidden, rejected);
+        harness.Factory.ActorUserId = chiefId;
+        var accepted = await InviteAsync(harness, invitationPath);
+        var replay = await InviteAsync(harness, invitationPath);
+        Assert.Equal(HttpStatusCode.Created, accepted);
+        Assert.Equal(HttpStatusCode.OK, replay);
+
+        harness.Factory.ActorUserId = leaderId;
+        harness.Factory.ActorRole = CarpediemRoles.Leader;
+        var history = await harness.Client.GetFromJsonAsync<Carpediem.Modules.Identity.Application.LeaderHistoryResult>("/api/profile/me");
+        Assert.NotNull(history?.Activity);
+        Assert.Equal(1, history!.Activity!.Announcements);
+        Assert.Equal(1, history.Activity.Invitations);
+        Assert.Null(history.Activity.AttendanceRate);
+        Assert.Null(history.Activity.CommitmentRate);
+        Assert.Empty(history.Events);
+        await using var finalScope = harness.Factory.Services.CreateAsyncScope();
+        var finalDb = finalScope.ServiceProvider.GetRequiredService<CarpediemDbContext>();
+        Assert.False(await finalDb.AvailabilityResponses.AnyAsync(item => item.UserId == leaderId));
+        Assert.Equal(1, await finalDb.InPlatformNotifications.CountAsync(item =>
+            item.RecipientUserId == leaderId && item.NotificationType == "PersonalEventInvitation"));
+    }
+
+    private static async Task<HttpStatusCode> InviteAsync(DraftApiTestHarness harness, string path)
+    {
+        var token = await harness.Client.GetFromJsonAsync<AntiforgeryToken>("/api/session/antiforgery");
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        request.Headers.Add("X-XSRF-TOKEN", token!.RequestToken);
+        using var response = await harness.Client.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    private sealed record AntiforgeryToken(string RequestToken);
 
     private static async Task<Guid> SeedPublishedEventAsync(DraftApiTestHarness harness, Guid chiefId)
     {

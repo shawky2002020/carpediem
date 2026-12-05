@@ -12,7 +12,9 @@ public sealed record RescheduleEventResult(
     int CycleNumber,
     byte[] Version,
     DateTimeOffset RescheduledAt,
-    int NotificationsDispatched);
+    int NotificationsDispatched,
+    string? PickupDetails = null,
+    bool RosterPreserved = false);
 
 public interface IEventRescheduleStore
 {
@@ -24,5 +26,7 @@ public interface IEventRescheduleStore
         byte[] expectedVersion,
         Guid actorUserId,
         Guid correlationId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? location = null,
+        string? pickupDetails = null);
 }
