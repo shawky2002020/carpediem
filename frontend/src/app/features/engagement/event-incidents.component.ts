@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, inject, Injector, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -15,9 +16,9 @@ interface Incident { id: string; title: string; description: string; occurredAt:
       <h1>Event incidents</h1>
       <p class="subtitle">Report what happened for an administrator to review.</p>
     </header>
-    @if (error()) {
+    @if (submitError()) {
       <div role="alert" class="cd-alert cd-alert--error alert-error">
-        <p>{{ error() }}</p>
+        <p>{{ submitError() }}</p>
       </div>
     }
     @if (success()) {
@@ -39,18 +40,27 @@ interface Incident { id: string; title: string; description: string; occurredAt:
         <label for="incident-occurred">Occurred at (your local time)</label>
         <input id="incident-occurred" type="datetime-local" formControlName="occurredAt">
       </details>
-      <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || saving()">
+      <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || saving() || loading()">
         {{ saving() ? 'Submitting…' : 'Submit incident' }}
       </button>
     </form>
     <section class="reports-section">
-      <h2>Reports @if (!loading() && !error()) { <span>{{ items().length }}</span> }</h2>
+      <h2 #reportsHeading tabindex="-1">Reports @if (!loading() && !loadError()) { <span>{{ items().length }}</span> }</h2>
       @if (loading()) {
         <div role="status" class="cd-loading-state">
           <p>Loading incidents…</p>
         </div>
       }
-      @if (!loading() && !items().length) {
+      @if (loadError(); as message) {
+        <div class="cd-alert cd-alert--error alert-error">
+          <p role="alert">{{ message }}</p>
+          <button #retryButton type="button" class="cd-btn cd-btn--secondary"
+            (click)="!saving() && load({ button: retryButton, heading: reportsHeading })"
+            [attr.aria-disabled]="loading() || saving()">
+            Retry loading incidents
+          </button>
+        </div>
+      } @else if (!loading() && !items().length) {
         <div class="cd-empty-state empty-state">
           <p>No incidents are visible in your scope.</p>
         </div>
@@ -80,10 +90,13 @@ interface Incident { id: string; title: string; description: string; occurredAt:
 export class EventIncidentsComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly items = signal<Incident[]>([]);
-  protected readonly loading = signal(true);
+  protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal('');
+  protected readonly loadError = signal('');
+  protected readonly submitError = signal('');
   protected readonly success = signal('');
   protected readonly form = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
@@ -92,21 +105,46 @@ export class EventIncidentsComponent implements OnInit {
   });
   private get eventId(): string { return this.route.snapshot.paramMap.get('eventId') ?? ''; }
   ngOnInit(): void { this.load(); }
-  protected load(): void {
+  protected load(retry?: { button: HTMLElement; heading: HTMLElement }): void {
+    if (this.loading()) return;
     this.loading.set(true);
     this.http.get<Incident[]>(`/api/events/${this.eventId}/incidents`)
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({ next: data => this.items.set(data), error: err => this.error.set(toApiProblem(err, 'Incidents could not be loaded.').title) });
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: data => {
+          this.items.set(data);
+          this.loadError.set('');
+          if (retry) {
+            afterNextRender(() => {
+              const document = retry.heading.ownerDocument;
+              if (document.activeElement === document.body || document.activeElement === retry.button) {
+                retry.heading.focus();
+              }
+            }, { injector: this.injector });
+          }
+        },
+        error: err => this.loadError.set(toApiProblem(err, 'Incidents could not be loaded.').title),
+      });
   }
+
   protected submit(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (this.form.invalid || this.saving() || this.loading()) return;
     const values = this.form.getRawValue();
     const occurredAt = values.occurredAt ? new Date(values.occurredAt).toISOString() : null;
-    this.error.set(''); this.success.set(''); this.saving.set(true);
-    this.http.post(`/api/events/${this.eventId}/incidents`, { title: values.title, description: values.description, occurredAt })
-      .pipe(finalize(() => this.saving.set(false)))
-      .subscribe({ next: () => { this.success.set('Incident submitted for Admin review.'); this.form.reset(); this.load(); },
-        error: err => this.error.set(toApiProblem(err, 'Incident could not be submitted.').title) });
+    this.submitError.set('');
+    this.success.set('');
+    this.saving.set(true);
+    this.http.post<Incident>(`/api/events/${this.eventId}/incidents`, { title: values.title, description: values.description, occurredAt })
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: report => {
+          this.items.update(items => [report, ...items.filter(item => item.id !== report.id)]);
+          this.success.set('Incident submitted for Admin review.');
+          this.form.reset();
+          this.load();
+        },
+        error: err => this.submitError.set(toApiProblem(err, 'Incident could not be submitted.').title),
+      });
   }
   protected formatDate(value: string): string {
     return new Intl.DateTimeFormat('en', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) + ' Cairo';

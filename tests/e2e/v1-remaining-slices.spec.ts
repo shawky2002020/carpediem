@@ -100,6 +100,7 @@ test.describe('V1 Slices 13 & 17-22 E2E Lifecycle', () => {
     await page.getByLabel('Description').fill('Gloves and safety vests arrived 20 minutes after check-in.');
     await page.getByRole('button', { name: 'Submit incident' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Incident submitted for Admin review.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Equipment supply delay' })).toBeVisible();
     expect(state.incidentSubmissions).toBe(1);
 
     state.setRole('Admin');
@@ -134,6 +135,18 @@ async function mockRemainingSlicesApi(page: Page, options: MockSlicesOptions) {
   let notificationReadAt: string | null = null;
   let submittedRating = false;
   let incidentReviewed = false;
+
+  const submittedIncident = {
+    id: '92000000-0000-0000-0000-000000000001',
+    eventId: targetEventId,
+    reporterUserId: '10000000-0000-0000-0000-000000000001',
+    title: 'Equipment supply delay',
+    description: 'Gloves and safety vests arrived 20 minutes after check-in.',
+    occurredAt: '2026-10-22T09:15:00Z',
+    reportedAt: '2026-10-22T10:00:00Z',
+    reviewedAt: null,
+    reviewNote: null,
+  };
 
   const registeredAccount = () => ({
     userId: registeredAccountId,
@@ -313,22 +326,18 @@ async function mockRemainingSlicesApi(page: Page, options: MockSlicesOptions) {
     }
 
     if (path === `/api/events/${targetEventId}/incidents` && request.method() === 'GET') {
-      return json(route, 200, [
+      return json(route, 200, incidentSubmissions ? [
         {
-          id: '92000000-0000-0000-0000-000000000001',
-          title: 'Equipment supply delay',
-          description: 'Gloves and safety vests arrived 20 minutes after check-in.',
-          occurredAt: '2026-10-22T09:15:00Z',
-          reportedAt: '2026-10-22T10:00:00Z',
+          ...submittedIncident,
           reviewedAt: incidentReviewed ? '2026-10-22T12:30:00Z' : null,
           reviewNote: incidentReviewed ? 'Followed up with logistics supplier.' : null,
         },
-      ]);
+      ] : []);
     }
 
     if (path === `/api/events/${targetEventId}/incidents` && request.method() === 'POST') {
       incidentSubmissions += 1;
-      return json(route, 201, { id: '92000000-0000-0000-0000-000000000001' });
+      return json(route, 201, submittedIncident);
     }
 
     if (path === '/api/admin/incidents' && request.method() === 'GET') {
