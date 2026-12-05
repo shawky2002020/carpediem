@@ -24,6 +24,15 @@ test('workspace navigation keeps administrator destinations and restores keyboar
     } });
     return route.fulfill({ json: [] });
   });
+  let releaseDashboard: (() => void) | undefined;
+  if (testInfo.project.name === 'desktop') {
+    const dashboardReady = new Promise<void>(resolve => { releaseDashboard = resolve; });
+    await page.route('**/chunk-*.js', async route => {
+      const response = await route.fetch();
+      if ((await response.text()).includes('app-operational-dashboard')) await dashboardReady;
+      await route.fulfill({ response });
+    });
+  }
   await page.goto('/dashboard');
   const workspace = page.getByRole('navigation', { name: 'Workspace navigation' });
 
@@ -38,9 +47,13 @@ test('workspace navigation keeps administrator destinations and restores keyboar
     await menu.click();
   }
 
-  await workspace.getByRole('link', { name: 'Accounts' }).click();
-  await expect(page).toHaveURL('/admin/accounts');
-  await expect(page.getByRole('main')).toBeFocused();
+  try {
+    await workspace.getByRole('link', { name: 'Accounts' }).click();
+    await expect(page).toHaveURL('/admin/accounts');
+    await expect(page.getByRole('main')).toBeFocused();
+  } finally {
+    releaseDashboard?.();
+  }
 
   if (testInfo.project.name.startsWith('mobile-')) {
     await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');

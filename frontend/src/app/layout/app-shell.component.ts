@@ -47,14 +47,15 @@ export class AppShellComponent implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.routeMotion.destroy());
-    let previousPath: string | undefined;
+    // An action in the shell can supersede the initial lazy route before it commits.
+    let previousPath = this.entryPath || '/';
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
       takeUntilDestroyed(),
     ).subscribe(event => {
       const path = event.urlAfterRedirects.split(/[?#]/, 1)[0];
       this.menuOpen.set(false);
-      if (previousPath !== undefined && previousPath !== path) {
+      if (previousPath !== path) {
         this.main().nativeElement.focus();
         window.scrollTo(0, 0);
         this.routeMotion.enter(this.main().nativeElement);
