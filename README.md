@@ -12,7 +12,7 @@
   <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET%20Core-10.0-512bd4.svg?logo=dotnet&logoColor=white" alt="Build & Test" /></a>
   <a href="https://angular.dev/"><img src="https://img.shields.io/badge/Angular-22.0-dd0031.svg?logo=angular&logoColor=white" alt="Frontend" /></a>
   <a href="https://www.microsoft.com/sql-server"><img src="https://img.shields.io/badge/SQL%20Server-2025-cc292b.svg?logo=microsoftsqlserver&logoColor=white" alt="Database" /></a>
-  <a href="https://drive.google.com/file/d/14rN_o3YPcDIsb1KE0zNQxaUlDLOZueM8/view?usp=sharing"><img src="https://img.shields.io/badge/Demo%20Video-Google%20Drive-4285F4.svg?logo=googledrive&logoColor=white" alt="Product Demo" /></a>
+  <a href="https://drive.google.com/file/d/1dKLTqkCki54HKf8-FC8LP8gEEA5m3K-O/view"><img src="https://img.shields.io/badge/Demo%20Video-Google%20Drive-4285F4.svg?logo=googledrive&logoColor=white" alt="Product Demo" /></a>
   <a href="#6-architecture"><img src="https://img.shields.io/badge/Architecture-Modular%20Monolith-blue.svg" alt="Architecture" /></a>
   <a href="#5-end-to-end--accessibility-audits"><img src="https://img.shields.io/badge/WCAG-2.2%20AA%20Compliant-brightgreen.svg" alt="Accessibility" /></a>
   <a href="#8-testing--quality-verification"><img src="https://img.shields.io/badge/Tests-789%20Passing-success.svg" alt="Tests" /></a>
@@ -20,15 +20,13 @@
 
 ---
 
-## 🎬 Product Demo Video
+## Official Product Demo
 
-Experience the complete Carpediem end-to-end workflow—from event creation and Chief Leader delegation to team formation, live attendance roll call, and post-event incident governance—in this **fast-paced, Full HD 1080p product walk-through** with realistic human cursor dynamics and radiant click/touch interaction feedback:
+**Saturday Social at Mango Tree** follows Mona, Karim, and Mariam through event planning, staffing, and attendance. In 100 seconds, see Mona publish the event, Karim build the roster, and Mariam go from available to assigned to present. The film uses real mobile web app footage with sample data and English captions.
 
-[![Carpediem Product Demonstration](docs/demo/demo-thumbnail.png)](https://drive.google.com/file/d/14rN_o3YPcDIsb1KE0zNQxaUlDLOZueM8/view?usp=sharing)
+[![Watch Saturday Social at Mango Tree, the official Carpediem demo](docs/demo/saturday-social-thumbnail.jpg)](https://drive.google.com/file/d/1dKLTqkCki54HKf8-FC8LP8gEEA5m3K-O/view)
 
-> 📹 **[Watch the Full HD Video Demo on Google Drive](https://drive.google.com/file/d/14rN_o3YPcDIsb1KE0zNQxaUlDLOZueM8/view?usp=sharing)**  
-> *Stream live in 1080p @ 30fps CFR (H.264 High / AAC) with smooth cubic-bezier cursor glides, clear radiant emerald click beacons, native iPhone 16 Pro mobile touch framing, and ambient score.*  
-> Production notes and UX walkthrough analysis: [`docs/demo/production-notes.md`](docs/demo/production-notes.md) and [`docs/demo/walkthrough-analysis.md`](docs/demo/walkthrough-analysis.md).
+[Watch the official demo on Google Drive](https://drive.google.com/file/d/1dKLTqkCki54HKf8-FC8LP8gEEA5m3K-O/view)
 
 ---
 
