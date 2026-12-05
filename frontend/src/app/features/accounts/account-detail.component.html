@@ -1,6 +1,6 @@
 <section class="account-detail" aria-labelledby="account-title">
   <a class="back-link" [href]="backUrl" (click)="goBack($event)">
-    <app-navigation-icon name="back" /> Back to accounts
+    <app-icon name="back" /> Back to accounts
   </a>
 
   <header class="detail-header">
@@ -33,23 +33,25 @@
     }
   </div>
 
+  @if (loading() && !account()) { <app-loading-placeholder layout="record" /> }
+
   @if (loadError()) {
     <div class="cd-alert cd-alert--error detail-alert" role="alert">
       <p>{{ loadError() }}</p>
-      <button type="button" class="cd-btn cd-btn--secondary" (click)="load()">Try again</button>
+      <button type="button" class="cd-btn cd-btn--secondary" (click)="load()"><app-icon name="refresh" size="xs" /> Try again</button>
     </div>
   }
   @if (actionError()) {
     <div id="account-action-error" class="cd-alert cd-alert--error detail-alert" role="alert" tabindex="-1">
       <p>{{ actionError() }}</p>
       @if (conflict() && !loadError()) {
-        <button type="button" class="cd-btn cd-btn--secondary" [disabled]="loading()" (click)="load()">Load latest account</button>
+        <button type="button" class="cd-btn cd-btn--secondary" [disabled]="loading()" (click)="load()"><app-icon name="refresh" size="xs" /> Load latest account</button>
       }
     </div>
   }
 
   @if (account(); as current) {
-    <div class="account-settings">
+    <div class="account-settings cd-reveal">
       <section class="settings-section" aria-labelledby="account-roles-heading">
         <div class="settings-row">
           <div class="settings-label">
@@ -62,7 +64,7 @@
           </div>
           @if (!editing()) {
             <button type="button" id="account-edit-roles" class="cd-btn cd-btn--secondary"
-              [disabled]="unavailable()" (click)="editRoles(current)">Edit roles</button>
+              [disabled]="unavailable()" (click)="editRoles(current)"><app-icon name="edit" size="xs" /> Edit roles</button>
           }
         </div>
         @if (editing()) {
@@ -80,8 +82,8 @@
             @if (!draft().length) { <p class="section-note">Choose at least one role to save.</p> }
             @if (isOwnAccount()) { <p class="section-note">Your own Admin role is required.</p> }
             <div class="detail-actions">
-              <button type="submit" class="cd-btn cd-btn--primary" [disabled]="!canSave()">Save changes</button>
-              <button type="button" class="cd-btn cd-btn--secondary" [disabled]="!!saving() || loading()" (click)="cancelRoles()">Cancel</button>
+              <button type="submit" class="cd-btn cd-btn--primary" [disabled]="!canSave()"><app-icon name="save" size="xs" /> Save changes</button>
+              <button type="button" class="cd-btn cd-btn--secondary" [disabled]="!!saving() || loading()" (click)="cancelRoles()"><app-icon name="close" size="xs" /> Cancel</button>
             </div>
           </form>
         }
@@ -97,16 +99,16 @@
         @switch (current.status) {
           @case ('pending') {
             <button type="button" class="cd-btn cd-btn--primary" [disabled]="unavailable() || editing()"
-              (click)="changeAccess(current, 'approve')">Approve registration</button>
+              (click)="changeAccess(current, 'approve')"><app-icon name="check" size="xs" /> Approve registration</button>
           }
           @case ('inactive') {
             <button type="button" class="cd-btn cd-btn--secondary" [disabled]="unavailable() || editing()"
-              (click)="changeAccess(current, 'approve')">Reactivate account</button>
+              (click)="changeAccess(current, 'approve')"><app-icon name="refresh" size="xs" /> Reactivate account</button>
           }
           @case ('active') {
             @if (!isOwnAccount()) {
               <button type="button" class="cd-btn cd-btn--danger" [disabled]="unavailable() || editing()"
-                (click)="deactivation.showModal()">Deactivate</button>
+                (click)="deactivation.showModal()"><app-icon name="minus" size="xs" /> Deactivate</button>
             }
           }
         }
@@ -114,10 +116,10 @@
     </div>
 
     @if (current.history.length) {
-      <details class="activity">
+      <details class="activity cd-smooth-disclosure">
         <summary>
           Recent activity
-          <app-navigation-icon name="chevron" />
+          <app-icon name="chevron" />
         </summary>
         <ul class="account-activity">
           @for (entry of current.history; track $index) {
@@ -134,7 +136,7 @@
       @if (secondaryEmail(current); as email) { <p class="identity-email">{{ email }}</p> }
       <p>This account will be blocked from signing in until an Admin reactivates it.</p>
       <div class="detail-actions">
-        <button type="button" class="cd-btn cd-btn--secondary" autofocus (click)="deactivation.close()">Keep account active</button>
+        <button type="button" class="cd-btn cd-btn--secondary" autofocus (click)="deactivation.close()"><app-icon name="back" size="xs" /> Keep account active</button>
         <button type="button" class="cd-btn cd-btn--danger" (click)="deactivation.close(); changeAccess(current, 'deactivate')">
           Confirm deactivation
         </button>

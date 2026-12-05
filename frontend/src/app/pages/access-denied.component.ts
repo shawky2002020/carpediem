@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { IconComponent } from '../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-access-denied',
-  imports: [RouterLink],
+  imports: [IconComponent, RouterLink],
   template: `
     <section class="access-notice" aria-labelledby="access-title">
       <div class="notice-symbol" aria-hidden="true">
@@ -14,7 +15,7 @@ import { Router, RouterLink } from '@angular/router';
       <div>
         <h1 id="access-title">{{ adminRequired ? 'Administrator access is required' : 'Access restricted' }}</h1>
         <p>Your account cannot open this page. If you need access, contact an administrator.</p>
-        <a routerLink="/" class="cd-btn cd-btn--primary">Return home</a>
+        <a routerLink="/" class="cd-btn cd-btn--primary"><app-icon name="home" size="xs" /> Return home</a>
       </div>
     </section>
   `,

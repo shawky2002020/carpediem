@@ -1,11 +1,11 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { NavigationIconComponent } from './navigation-icon.component';
+import { IconComponent } from '../shared/components/icon/icon.component';
 import { SessionService } from '../core/auth/session.service';
 
 @Component({
   selector: 'app-quick-navigation',
-  imports: [NavigationIconComponent, RouterLink, RouterLinkActive],
+  imports: [IconComponent, RouterLink, RouterLinkActive],
   templateUrl: './quick-navigation.component.html',
   styleUrl: './quick-navigation.component.scss',
 })

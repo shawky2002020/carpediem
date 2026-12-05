@@ -12,6 +12,10 @@ const assigned = [
   { ...user(2, 'Youssef Ali'), assignmentId: 'f3000000-0000-4000-8000-000000000002', assignedAt: date, status: 'Active', version },
   { ...user(3, 'Nour Samir'), assignmentId: 'f3000000-0000-4000-8000-000000000003', assignedAt: date, status: 'Active', version },
 ];
+export const accountId = assigned[0].userId;
+const account = {
+  ...assigned[0], email: 'mariam@localhost.invalid', status: 'active', pendingSince: null, roles: ['Leader'],
+};
 const candidates = [user(4, 'Salma Adel'), user(5, 'Karim Tarek')].map(person => ({ ...person, declaredAt: '2026-11-23T11:00:00Z', availabilityStatus: 'Available' }));
 const draft = {
   id: eventId, title: 'December volunteer briefing', location, status: 'Draft',
@@ -67,8 +71,10 @@ const data = new Map([
   }],
   [`/api/events/${eventId}/incidents`, []],
   ['/api/admin/accounts', {
-    items: [{ ...assigned[0], email: 'mariam@localhost.invalid', isActive: true, roles: ['Leader'] }],
-    page: 1, pageSize: 50, hasMore: false,
+    items: [account], page: 1, pageSize: 50, hasMore: false, totalAccounts: 1, reviewCount: 0, matchingAccounts: 1,
+  }],
+  [`/api/admin/accounts/${accountId}`, {
+    ...account, history: [{ action: 'AccountApproved', occurredAt: date }],
   }],
   ['/api/admin/feedback', {
     items: [{
@@ -92,13 +98,24 @@ const data = new Map([
 ]);
 data.set(`/api/leaders/${assigned[0].userId}/history`, data.get('/api/profile/me'));
 
-export async function wireFixtures(page, role, missing = message => { throw new Error(message); }) {
+function withLongContent(value) {
+  return JSON.parse(JSON.stringify(value), (key, item) =>
+    ['title', 'eventTitle', 'location', 'userName', 'volunteerName'].includes(key) && typeof item === 'string'
+      ? `${item} ${'CampsiteCoordination'.repeat(5)}`
+      : item,
+  );
+}
+
+export async function wireFixtures(page, role, missing = message => { throw new Error(message); }, { longContent = false } = {}) {
   await page.route('**/api/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/api/session/me') {
       return route.fulfill(role ? { json: { ...user(9, role === 'Leader' ? 'mariam.hassan' : 'sara.ibrahim'), roles: [role] } } : { status: 401, json: { title: 'Sign in required' } });
     }
-    if (data.has(pathname)) return route.fulfill({ json: data.get(pathname) });
+    if (data.has(pathname)) {
+      const fixture = data.get(pathname);
+      return route.fulfill({ json: longContent ? withLongContent(fixture) : fixture });
+    }
     missing(`missing visual fixture for ${pathname}`);
     return route.fulfill({ status: 404, json: { title: 'Visual fixture missing.' } });
   });

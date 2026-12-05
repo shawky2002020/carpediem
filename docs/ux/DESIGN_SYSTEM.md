@@ -1,5 +1,7 @@
 # Carpediem design system foundation
 
+The current Angular application uses the [runtime visual foundations](craft/VISUAL-FOUNDATIONS.md). This document records the original proposal.
+
 **Status:** design foundation proposed; typography, primary UI palette, and photo rights require owner decisions before production registration. No Angular workspace exists yet.
 
 ## Read in order

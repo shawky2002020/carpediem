@@ -1,4 +1,4 @@
-<a class="cd-btn cd-btn--subtle cd-btn--sm back-link" routerLink="/draft-events">← Back to Draft Events</a>
+<a class="cd-btn cd-btn--subtle cd-btn--sm back-link" routerLink="/draft-events"><app-icon name="back" size="xs" /> Back to Draft Events</a>
 <div class="page-heading">
   <span class="cd-badge" [class.cd-badge--success]="draft()?.status === 'Published'" [class.cd-badge--neutral]="draft()?.status !== 'Published'">
     {{ draft()?.status === 'Published' ? 'Published Event' : 'Private Draft' }}
@@ -14,15 +14,17 @@
   @else if (savedNotice()) { {{ savedNotice() }} }
 </div>
 
+@if (loading() && !draft()) { <app-loading-placeholder layout="record" /> }
+
 @if (problem() && !draft()) {
   <section class="cd-callout cd-callout--danger error-panel" role="alert">
     <h2>{{ problem()?.title }}</h2>
     @if (problem()?.code === 'event_not_found') { <p>This Draft may have been removed or the link may be incorrect.</p> }
     @else if (problem()?.code === 'not_draft') { <p>This Event is no longer editable in the Draft workflow.</p> }
-    @else { <p>Try again. @if (problem()?.traceId) { Reference: {{ problem()?.traceId }} }</p><button type="button" class="cd-btn cd-btn--secondary" (click)="load()">Retry</button> }
+    @else { <p>Try again. @if (problem()?.traceId) { Reference: {{ problem()?.traceId }} }</p><button type="button" class="cd-btn cd-btn--secondary" (click)="load()"><app-icon name="refresh" size="xs" /> Retry</button> }
   </section>
 } @else if (draft(); as loadedDraft) {
-  <div class="publishing-sequence">
+  <div class="publishing-sequence cd-reveal">
   <section class="appointment-panel" aria-labelledby="chief-leader-title">
     <div>
       <h2 id="chief-leader-title">
@@ -40,10 +42,10 @@
       }
     </div>
     @if (appointmentProblem() && loadedDraft.status !== 'Published') {
-      <button type="button" (click)="loadAppointment(loadedDraft.id)">Retry appointment details</button>
+      <button type="button" class="cd-btn cd-btn--secondary" (click)="loadAppointment(loadedDraft.id)"><app-icon name="refresh" size="xs" /> Retry appointment details</button>
     } @else if (loadedDraft.status !== 'Published') {
       <a class="cd-btn cd-btn--primary appointment-action" [routerLink]="['/draft-events', loadedDraft.id, 'chief-leader']">
-        {{ chiefLeaderAppointment() ? 'Review appointment' : 'Appoint Chief Leader' }}
+        <app-icon name="addPerson" size="xs" /> {{ chiefLeaderAppointment() ? 'Review appointment' : 'Appoint Chief Leader' }}
       </a>
     }
   </section>
@@ -75,7 +77,7 @@
               {{ publishing() ? 'Publishing…' : 'Yes, Publish Event' }}
             </button>
             <button type="button" class="cd-btn cd-btn--secondary btn-secondary" [disabled]="publishing()" (click)="cancelPublish()" autofocus>
-              Cancel
+              <app-icon name="close" size="xs" /> Cancel
             </button>
           </div>
         </dialog>
@@ -84,7 +86,7 @@
           class="cd-btn cd-btn--primary btn-publish"
           [disabled]="chiefLeaderAppointment()?.status !== 'Active' || publishing() || saving()"
           (click)="openPublishDialog()">
-          Publish Event
+          <app-icon name="send" size="xs" /> Publish Event
         </button>
     }
   </section>
@@ -95,7 +97,7 @@
     <section class="cd-callout cd-callout--danger error-panel" role="alert">
       <h2>Your session has expired</h2>
       <p>Your unsaved values remain in this form. Sign in again before saving them.</p>
-      <a routerLink="/sign-in" target="_blank" rel="noopener" class="cd-btn cd-btn--secondary">Open sign in</a>
+      <a routerLink="/sign-in" target="_blank" rel="noopener" class="cd-btn cd-btn--secondary"><app-icon name="enter" size="xs" /> Open sign in</a>
     </section>
   } @else if (problem()?.code === 'forbidden') {
     <section class="cd-callout cd-callout--danger error-panel" role="alert">
@@ -107,7 +109,7 @@
     <section class="cd-callout cd-callout--warning conflict-panel" role="alert">
       <h2>The Draft changed since you opened it</h2>
       <p>Your unsaved values remain below. Open the latest Draft in another tab before deciding what to reapply.</p>
-      <a [routerLink]="['/draft-events', loadedDraft.id]" target="_blank" rel="noopener" class="cd-btn cd-btn--secondary">Open latest Draft</a>
+      <a [routerLink]="['/draft-events', loadedDraft.id]" target="_blank" rel="noopener" class="cd-btn cd-btn--secondary"><app-icon name="refresh" size="xs" /> Open latest Draft</a>
     </section>
   }
 

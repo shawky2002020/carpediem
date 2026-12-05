@@ -34,6 +34,10 @@
     @else if (statusMessage()) { {{ statusMessage() }} }
   </div>
 
+  @if (loading() && !assignment()) {
+    <app-loading-placeholder layout="record" />
+  }
+
   @if (!modalOpen() && problem(); as error) {
     <section class="cd-callout cd-callout--danger alert-box error" role="alert">
       <h2>{{ error.title }}</h2>
@@ -50,7 +54,7 @@
       } @else {
         <p>{{ error.detail || 'An unexpected error occurred while processing your request.' }}</p>
       }
-      <button type="button" class="cd-btn cd-btn--secondary btn-retry" (click)="load()">Refresh details</button>
+      <button type="button" class="cd-btn cd-btn--secondary btn-retry" (click)="load()"><app-icon name="refresh" size="xs" /> Refresh details</button>
     </section>
   }
 
@@ -102,7 +106,7 @@
                 class="cd-btn cd-btn--danger btn-action btn-cancel-trigger"
                 (click)="openCancelModal()"
                 [disabled]="submitting()">
-                Cancel Assignment
+                <app-icon name="minus" size="xs" /> Cancel Assignment
               </button>
             </div>
           }
@@ -161,7 +165,7 @@
               class="cd-btn cd-btn--secondary btn-modal btn-dismiss"
               [disabled]="submitting()"
               (click)="closeCancelModal()">
-              Keep Assignment
+              <app-icon name="back" size="xs" /> Keep Assignment
             </button>
             <button
               type="button"

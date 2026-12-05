@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('../../tests/e2e/node_modules/playwright');
+const { chromium, firefox, webkit } = require('../../tests/e2e/node_modules/playwright');
 const { AxeBuilder } = require('../../tests/e2e/node_modules/@axe-core/playwright');
 const baseUrl = process.env.CARPEDIEM_BASE_URL ?? 'http://127.0.0.1:4216';
 const phase = process.argv[2];
@@ -11,7 +11,7 @@ if (!['before', 'after'].includes(phase)) throw new Error('Specify before or aft
 const output = process.env.CARPEDIEM_CAPTURE_DIR ? process.env.CARPEDIEM_CAPTURE_DIR.replace(/[/\\]?$/, '/') : fileURLToPath(new URL(`../../docs/ux/transformation/screenshots/${phase}/`, import.meta.url));
 await mkdir(output, { recursive: true });
 
-import { eventId, wireFixtures } from './visual-fixtures.mjs';
+import { accountId, eventId, wireFixtures } from './visual-fixtures.mjs';
 const corePages = [
   ['welcome', '/', null],
   ['sign-in', '/sign-in', null],
@@ -29,6 +29,8 @@ const corePages = [
 ];
 const secondaryPages = [
   ['workspace', '/', 'Admin'],
+  ['workspace-chief', '/', 'ChiefLeader'],
+  ['workspace-leader', '/', 'Leader'],
   ['draft-edit', `/draft-events/${eventId}`, 'Admin'],
   ['appoint', `/draft-events/${eventId}/chief-leader`, 'Admin'],
   ['appointment', `/my-appointments/${eventId}`, 'ChiefLeader'],
@@ -38,18 +40,24 @@ const secondaryPages = [
   ['reschedule', `/events/${eventId}/reschedule`, 'Admin'],
   ['complete', `/events/${eventId}/complete`, 'Admin'],
   ['accounts', '/admin/accounts', 'Admin'],
+  ['account-detail', `/admin/accounts/${accountId}`, 'Admin'],
   ['feedback-review', '/admin/feedback', 'Admin'],
   ['incident-review', '/admin/incidents', 'Admin'],
   ['event-feedback', `/events/${eventId}/feedback`, 'ChiefLeader'],
   ['event-incidents', `/events/${eventId}/incidents`, 'ChiefLeader'],
   ['access-denied', '/admin/accounts', 'Leader'],
 ];
+if (process.env.CARPEDIEM_INCLUDE_LAB) secondaryPages.push(['design-lab', '/design-lab', 'Admin']);
 const allPages = phase === 'before' && !process.env.CARPEDIEM_ALL_ROUTES ? corePages : [...corePages, ...secondaryPages];
 const selected = process.env.CARPEDIEM_PAGES?.split(',');
 const pages = allPages.filter(([name]) => !selected || selected.includes(name));
 
-const browser = await chromium.launch();
+const browserName = process.env.CARPEDIEM_BROWSER ?? 'chromium';
+const browserType = { chromium, firefox, webkit }[browserName];
+if (!browserType) throw new Error(`Unsupported browser: ${browserName}`);
+const browser = await browserType.launch();
 const widths = process.env.CARPEDIEM_WIDTHS ? process.env.CARPEDIEM_WIDTHS.split(',').map(Number) : phase === 'before' ? [390, 1440] : [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const screenshotWidths = process.env.CARPEDIEM_SCREENSHOT_WIDTHS?.split(',').map(Number) ?? [390, 1440];
 const issues = [];
 try {
   for (const width of widths) {
@@ -63,7 +71,9 @@ try {
           issues.push(`${name}@${width} HTTP ${response.status()} for ${pathname}`);
         }
       });
-      await wireFixtures(page, role, message => issues.push(`${name}@${width} ${message}`));
+      await wireFixtures(page, role, message => issues.push(`${name}@${width} ${message}`), {
+        longContent: process.env.CARPEDIEM_LONG_CONTENT === '1',
+      });
       await page.goto(baseUrl + url, { waitUntil: 'networkidle' });
       await page.locator('main h1').first().waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -73,7 +83,7 @@ try {
       }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 1) issues.push(`${name}@${width} horizontal overflow ${overflow}px`);
-      if (width === 390 || width === 1440) {
+      if (screenshotWidths.includes(width)) {
         await page.screenshot({ path: `${output}${name}-${width}.png`, animations: 'disabled' });
         if (phase === 'after' && !process.env.CARPEDIEM_SKIP_AXE) {
           const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -88,5 +98,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(JSON.stringify({ phase, pages: pages.length, widths, issues }, null, 2));
+console.log(JSON.stringify({ phase, browser: browserName, pages: pages.length, widths, issues }, null, 2));
 if (phase === 'after' && issues.length) process.exitCode = 1;

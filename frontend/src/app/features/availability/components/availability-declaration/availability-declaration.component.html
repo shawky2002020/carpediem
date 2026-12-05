@@ -1,5 +1,5 @@
 <article class="availability-container" aria-labelledby="availability-title">
-  <a class="back-link" routerLink="/notifications"><span aria-hidden="true">←</span> Notifications</a>
+  <a class="back-link" routerLink="/notifications"><app-icon name="back" size="xs" /> Notifications</a>
   <header class="availability-header">
     @if (eventTitle(); as title) {
       <p class="section-label">Event availability</p>
@@ -13,9 +13,13 @@
     @else if (statusMessage()) { {{ statusMessage() }} }
   </div>
 
+  @if (loading() && !availability()) {
+    <app-loading-placeholder layout="record" />
+  }
+
   @if (availability(); as item) {
     @if (schedule(); as when) {
-      <div class="itinerary">
+      <div class="itinerary cd-reveal">
         <div class="date-leaf" aria-hidden="true"><span>{{ when.month }}</span><b>{{ when.day }}</b></div>
         <div class="schedule-lines">
           <p class="day"><span aria-hidden="true">{{ when.weekday }} <span class="year">/ {{ when.year }}</span></span>
@@ -24,7 +28,7 @@
             <span aria-hidden="true">–</span><span class="cd-visually-hidden">to</span>
             <time [attr.datetime]="item.itinerary?.endDateTime">{{ when.end }}</time> <span class="zone">Cairo time</span></p>
           @if (item.itinerary?.location; as venue) {
-            <p class="venue"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8c0 4.1-6 9-6 9S4 12.1 4 8a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg>{{ venue }}</p>
+            <p class="venue"><app-icon name="location" size="xs" />{{ venue }}</p>
           }
         </div>
       </div>
@@ -48,7 +52,7 @@
       @if (error.status === 0 || error.status >= 500) {
         <p>{{ availability() ? 'Check the saved response before choosing again.' : 'Try again to load this event.' }}</p>
       }
-      <button type="button" class="cd-btn cd-btn--secondary btn-retry" (click)="load(false, true)">Refresh status</button>
+      <button type="button" class="cd-btn cd-btn--secondary btn-retry" (click)="load(false, true)"><app-icon name="refresh" size="xs" /> Refresh status</button>
     </section>
   }
 
@@ -69,7 +73,7 @@
     }
 
 
-    <section class="response" aria-labelledby="current-status-heading">
+    <section class="response cd-reveal" aria-labelledby="current-status-heading">
       <div class="response-heading">
         <h2 #responseHeading tabindex="-1" id="current-status-heading">Can you take part?</h2>
         <span class="status-badge" [class]="statusBadgeClass()">{{ submitting() ? 'Saving…' : (isClosed() && !item.response ? 'No response' : currentStatusLabel()) }}</span>
@@ -78,11 +82,11 @@
         <button type="button" class="response-choice btn-available" aria-label="Mark Available"
           [class.active]="item.response === 'Available'" [attr.aria-pressed]="item.response === 'Available'"
           [disabled]="!item.isWindowOpen || item.isChiefLeaderOnEvent || loading()"
-          [attr.aria-disabled]="!canDeclare()" (click)="declare('Available')"><span class="symbol" aria-hidden="true">✓</span> Available</button>
+          [attr.aria-disabled]="!canDeclare()" (click)="declare('Available')"><app-icon name="check" size="xs" /> Available</button>
         <button type="button" class="response-choice btn-not-available" aria-label="Mark Not Available"
           [class.active]="item.response === 'NotAvailable'" [attr.aria-pressed]="item.response === 'NotAvailable'"
           [disabled]="!item.isWindowOpen || item.isChiefLeaderOnEvent || loading()"
-          [attr.aria-disabled]="!canDeclare()" (click)="declare('NotAvailable')"><span class="symbol" aria-hidden="true">−</span> Not available</button>
+          [attr.aria-disabled]="!canDeclare()" (click)="declare('NotAvailable')"><app-icon name="minus" size="xs" /> Not available</button>
       </div>
       <p class="response-note">
         @if (item.declaredAt) { Updated <time [attr.datetime]="item.declaredAt">{{ formatDate(item.declaredAt) }}</time> }

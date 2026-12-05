@@ -2,9 +2,10 @@
   <p class="event-title">{{ title() }}</p>
   @if (venue() || schedule()) {
   <p class="event-meta">
-    @if (venue()) { <span>{{ venue() }}</span> }
+    @if (venue()) { <span class="event-venue"><app-icon name="location" size="xs" /> <span>{{ venue() }}</span></span> }
     @if (schedule(); as eventSchedule) {
       <span class="event-schedule">
+        <app-icon name="clock" size="xs" />
         <time [attr.datetime]="startDateTime()">{{ eventSchedule.start }}</time>
         @if (eventSchedule.end) {
           <span aria-hidden="true">–</span><span class="cd-visually-hidden">to</span>

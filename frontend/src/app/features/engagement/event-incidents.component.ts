@@ -4,12 +4,13 @@ import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { toApiProblem } from '../../core/http/api.interceptor';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 interface Incident { id: string; title: string; description: string; occurredAt: string; reportedAt: string; reviewedAt: string | null; reviewNote: string | null; }
 
 @Component({
   selector: 'app-event-incidents',
-  imports: [ReactiveFormsModule],
+  imports: [IconComponent, ReactiveFormsModule],
   template: `<section class="incidents-page cd-reading">
     <header class="page-header">
       <h1>Event incidents</h1>
@@ -40,7 +41,7 @@ interface Incident { id: string; title: string; description: string; occurredAt:
         <input id="incident-occurred" type="datetime-local" formControlName="occurredAt">
       </details>
       <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || saving()">
-        {{ saving() ? 'Submitting…' : 'Submit incident' }}
+        <app-icon name="send" size="xs" /> {{ saving() ? 'Submitting…' : 'Submit incident' }}
       </button>
     </form>
     <section class="reports-section">

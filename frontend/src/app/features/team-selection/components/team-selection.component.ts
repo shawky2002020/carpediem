@@ -1,3 +1,4 @@
+import { LoadingPlaceholderComponent } from '../../../shared/components/loading-placeholder/loading-placeholder.component';
 import { afterNextRender, Component, computed, inject, Injector, Input, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -10,6 +11,7 @@ import {
 } from '../data/team-selection.model';
 import { TeamSelectionService } from '../data/team-selection.service';
 import { OperationalSpineComponent } from '../../../shared/components/operational-spine/operational-spine.component';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 
 const cairoDateTime = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
@@ -17,7 +19,7 @@ const cairoDateTime = new Intl.DateTimeFormat('en-GB', {
 
 @Component({
   selector: 'app-team-selection',
-  imports: [RouterLink, OperationalSpineComponent],
+  imports: [LoadingPlaceholderComponent, IconComponent, RouterLink, OperationalSpineComponent],
   templateUrl: './team-selection.component.html',
   styleUrl: './team-selection.component.scss',
 })

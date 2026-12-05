@@ -7,11 +7,12 @@ import { EventCompletionService } from '../../data/event-completion.service';
 import { CompleteEventResponse } from '../../data/event-completion.model';
 import { EventCancellationService } from '../../../event-cancellation/event-cancellation.service';
 import { toApiProblem } from '../../../../core/http/api.interceptor';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-complete-event-dialog',
   standalone: true,
-  imports: [CommonModule],
+  imports: [IconComponent, CommonModule],
   templateUrl: './complete-event-dialog.component.html',
   styleUrl: './complete-event-dialog.component.scss',
 })

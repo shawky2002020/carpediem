@@ -1,9 +1,12 @@
+import { LoadingPlaceholderComponent } from '../../shared/components/loading-placeholder/loading-placeholder.component';
+import { StateIllustrationComponent } from '../../shared/components/state-illustration/state-illustration.component';
 import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { NotificationInboxItem, NotificationInboxService } from './notification-inbox.service';
 import { readNotificationContext } from './notification-context';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 export interface NotificationGroup {
   label: string;
@@ -12,7 +15,7 @@ export interface NotificationGroup {
 
 @Component({
   selector: 'app-notification-inbox',
-  imports: [CommonModule, RouterLink],
+  imports: [IconComponent, LoadingPlaceholderComponent, StateIllustrationComponent, CommonModule, RouterLink],
   templateUrl: './notification-inbox.component.html',
   styleUrl: './notification-inbox.component.scss',
 })

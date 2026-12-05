@@ -25,10 +25,10 @@
 }
 .workspace-links {display:grid; gap:.1rem;
   a { position:relative; display:flex; align-items:center; gap:.75rem; padding:.62rem .85rem;
-    min-block-size:2.75rem; text-decoration:none; color:var(--cd-text-secondary);
+    min-block-size:2.75rem; text-decoration:none; color:var(--cd-text-secondary); font-weight:650;
     border-radius:.4rem; transition:background-color var(--cd-duration-fast), color var(--cd-duration-fast); }
   a:hover { background:var(--cd-bg-subtle); color:var(--cd-brand-rail); }
-  a.active { background:var(--cd-brand-rail); color:var(--cd-brand-on-rail); font-weight:650; }
+  a.active { background:var(--cd-brand-rail); color:var(--cd-brand-on-rail); }
 }
 .unread-count { margin-inline-start:auto; min-inline-size:1.35rem; padding:.1rem .3rem;
   background:#e7c79c; color:#342c1b; border-radius:.35rem; font:700 .78rem/1.4 var(--cd-font-ui); text-align:center; }

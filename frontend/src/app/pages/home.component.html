@@ -1,5 +1,5 @@
 @if (session.loaded() && session.isAuthenticated()) {
-  <section class="workspace" aria-labelledby="workspace-title">
+  <section class="workspace cd-reveal" aria-labelledby="workspace-title">
     <header class="workspace-heading">
       <h1 id="workspace-title">Your workspace</h1>
       <p>Signed in as <strong>{{ session.session()?.userName }}</strong></p>
@@ -8,16 +8,17 @@
       <a class="workspace-feature" [routerLink]="featured().url">
         <div class="feature-art" aria-hidden="true"></div>
         <div class="feature-content">
-          <strong>{{ featured().label }}</strong>
+          <strong class="cd-icon-label"><app-icon class="feature-icon" [name]="featured().icon" size="md" /> {{ featured().label }}</strong>
           <span>{{ featured().description }}</span>
-          <span class="feature-open">{{ featured().action }}</span>
+          <span class="feature-open">{{ featured().action }} <app-icon name="chevron" size="xs" class="cd-link-cue" /></span>
         </div>
       </a>
       <ul class="workspace-list">
         @for (item of destinations(); track item.url) {
           <li><a [routerLink]="item.url">
+            <app-icon class="destination-icon" [name]="item.icon" />
             <strong>{{ item.label }}</strong><span>{{ item.description }}</span>
-            <span class="arrow" aria-hidden="true">›</span>
+            <app-icon class="arrow cd-link-cue" name="chevron" />
           </a></li>
         }
       </ul>
@@ -26,12 +27,13 @@
 } @else {
   <section class="welcome" aria-labelledby="welcome-title">
     <div class="welcome-copy">
+      <div class="welcome-purpose cd-icon-label"><app-icon name="attendance" size="xs" /> Event staffing and attendance</div>
       <h1 id="welcome-title">Your camp workspace.</h1>
       <p>Plan Carpediem events, find out who’s available, and get everyone ready for the day.</p>
       @if (session.loaded()) {
-        <div class="welcome-actions">
-          <a routerLink="/sign-in" class="cd-btn cd-btn--primary">Sign in</a>
-          <a routerLink="/register" class="entry-link">Register as a Leader</a>
+        <div class="welcome-actions cd-reveal">
+          <a routerLink="/sign-in" class="cd-btn cd-btn--primary"><app-icon name="enter" size="xs" /> Sign in</a>
+          <a routerLink="/register" class="cd-btn cd-btn--secondary"><app-icon name="addPerson" size="xs" /> Register as a Leader</a>
         </div>
       } @else {
         <p role="status" class="session-loading">Checking your session…</p>
@@ -47,9 +49,9 @@
   <section class="welcome-roles" aria-labelledby="welcome-roles-title">
     <h2 id="welcome-roles-title">Who does what</h2>
     <dl>
-      <div><dt>Administrators</dt><dd>Prepare events, appoint Chief Leaders, and manage access.</dd></div>
-      <div><dt>Chief Leaders</dt><dd>Build the team and record attendance on the day.</dd></div>
-      <div><dt>Leaders</dt><dd>Share availability, see assignments, and review your event history.</dd></div>
+      <div><dt class="cd-icon-label"><app-icon name="dashboard" /> Administrators</dt><dd>Prepare events, appoint Chief Leaders, and manage access.</dd></div>
+      <div><dt class="cd-icon-label"><app-icon name="accounts" /> Chief Leaders</dt><dd>Build the team and record attendance on the day.</dd></div>
+      <div><dt class="cd-icon-label"><app-icon name="profile" /> Leaders</dt><dd>Share availability, see assignments, and review your event history.</dd></div>
     </dl>
   </section>
 }

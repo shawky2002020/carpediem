@@ -24,13 +24,25 @@
     overflow-wrap: anywhere;
     text-decoration: none;
     font-size: .75rem;
+    font-weight: var(--cd-weight-semibold);
     line-height: 1.1;
     border-radius: .45rem; position:relative;
+    transition: color var(--cd-duration-fast), background-color var(--cd-duration-fast), scale var(--cd-duration-fast);
 
-    &:hover { background: var(--cd-bg-subtle); }
+    @media (hover: hover) { &:hover { background: var(--cd-bg-subtle); } }
     &.active { color: var(--cd-action-primary); }
-    &.active::before { content:""; position:absolute; inset-block-start:-.25rem; inline-size:2rem; block-size:3px; background:var(--cd-brand-vermilion); }
-    &.active { font-weight: var(--cd-weight-bold); }
+    &::before {
+      content:"";
+      position:absolute;
+      inset-block-start:-.25rem;
+      inline-size:2rem;
+      block-size:3px;
+      background:var(--cd-brand-vermilion);
+      scale:0 1;
+      transition:scale var(--cd-duration-normal) var(--cd-ease-standard);
+    }
+    &.active::before { scale:1; }
+    @media (prefers-reduced-motion: no-preference) { &:active { scale:var(--cd-press-scale); } }
     &:focus-visible { outline-offset: -3px; }
   }
 
@@ -50,3 +62,8 @@
 
 @media (min-width: 64rem) { :host { display: none; } }
 @media (max-height: 24rem) { .mobile-bottom { position: static; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-bottom { animation: cd-quick-navigation-in var(--cd-duration-normal) var(--cd-ease-enter); }
+  @keyframes cd-quick-navigation-in { from { opacity: .82; } }
+}

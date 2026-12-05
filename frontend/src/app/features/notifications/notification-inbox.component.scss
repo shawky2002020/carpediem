@@ -63,9 +63,7 @@
   flex-wrap: wrap;
   gap: var(--cd-space-3);
 }
-.loading-state, .empty-state {
-  padding-block: var(--cd-space-5);
-  border-block-start: 1px solid var(--cd-border-default);
+.loading-state {
   color: var(--cd-text-secondary);
 }
 

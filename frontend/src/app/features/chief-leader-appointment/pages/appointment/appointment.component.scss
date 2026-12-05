@@ -10,8 +10,8 @@ legend { font:650 1.4rem/1.1 var(--cd-font-display); }
 .candidate-option { display:flex; align-items:center; gap:.8rem; padding:.85rem .75rem; min-block-size:3.3rem; border-block-end:1px solid var(--cd-border-default); cursor:pointer; }
 .candidate-option.selected { background:#e6eddf; }
 .candidate-option:focus-within { outline:2px solid var(--cd-focus-ring); outline-offset:-2px; }
-.candidate-option input { inline-size:1.2rem; block-size:1.2rem; margin:0; accent-color:var(--cd-action-primary); }
-.candidate-option span { font:600 1.14rem/1.2 var(--cd-font-display); }
+.candidate-option input { flex:none; inline-size:1.2rem; block-size:1.2rem; margin:0; accent-color:var(--cd-action-primary); }
+.candidate-option span { min-inline-size:0; overflow-wrap:anywhere; font:600 1.14rem/1.2 var(--cd-font-display); }
 .actions,.field-meta,.declined-history li { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; }
 .current-appointment,.declined-history { padding:clamp(1rem,3vw,1.8rem); margin-block:1rem; background:var(--cd-bg-subtle); }
 .external-form { display:grid; gap:.7rem; padding-block-start:1rem; }

@@ -1,0 +1,74 @@
+:host {
+  display: grid;
+  margin-block: var(--cd-space-3) var(--cd-space-6);
+  background: var(--cd-bg-surface);
+  border: 1px solid var(--cd-border-default);
+  border-radius: var(--cd-radius-panel);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--cd-space-4);
+  min-block-size: var(--cd-loading-row-size);
+  padding: var(--cd-space-3) var(--cd-space-4);
+}
+
+.row + .row { border-block-start: 1px solid var(--cd-border-default); }
+
+span {
+  display: block;
+  block-size: var(--cd-space-2);
+  border-radius: var(--cd-radius-pill);
+  background: var(--cd-loading-fill);
+}
+
+.marker {
+  inline-size: var(--cd-space-8);
+  block-size: var(--cd-space-8);
+  border-radius: var(--cd-radius-control);
+}
+
+.lines, .record-context {
+  display: grid;
+  gap: var(--cd-space-2);
+}
+
+.lines span:first-child, .record-context span:first-child { inline-size: min(65%, 16rem); }
+.lines span:last-child, .record-context span:last-child { inline-size: min(40%, 10rem); }
+.row:nth-child(2) .lines { inline-size: 85%; }
+
+:host(.record) {
+  gap: var(--cd-space-4);
+  padding: var(--cd-space-4);
+}
+
+.record-context {
+  padding: var(--cd-space-4);
+  border-inline-start: 3px solid var(--cd-loading-fill);
+  background: var(--cd-bg-subtle);
+}
+
+.record-actions {
+  display: flex;
+  gap: var(--cd-space-2);
+
+  span {
+    inline-size: min(42%, 9rem);
+    block-size: var(--cd-touch-target-min);
+  }
+}
+
+@media (forced-colors: active) {
+  :host { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  span {
+    animation: cd-loading-breathe var(--cd-motion-loading-cycle) ease-in-out 2;
+  }
+  @keyframes cd-loading-breathe {
+    50% { opacity: .52; }
+  }
+}

@@ -1,5 +1,5 @@
 @if (id) {
-  <a class="cd-btn cd-btn--subtle cd-btn--sm back-link" routerLink="/my-appointments">← My appointments</a>
+  <a class="cd-btn cd-btn--subtle cd-btn--sm back-link" routerLink="/my-appointments"><app-icon name="back" size="xs" /> My appointments</a>
 }
 
 <header class="page-heading" [class.record-heading]="id">
@@ -7,11 +7,15 @@
   @if (!id) { <p>Choose an appointment to review before responding.</p> }
 </header>
 
-<div class="status-space" role="status" aria-live="polite" aria-atomic="true">
+<div class="status-space" [class.is-working]="loading() || saving()" role="status" aria-atomic="true">
   @if (loading()) { Loading appointments… }
   @else if (saving()) { Saving your response… }
   @else if (success()) { {{ success() }} }
 </div>
+
+@if (loading() && !detail()) {
+  <app-loading-placeholder [layout]="id ? 'record' : 'list'" />
+}
 
 @if (problem(); as error) {
   <section class="cd-callout cd-callout--danger message error" role="alert">
@@ -26,19 +30,22 @@
       <p>The outcome may be uncertain. Check the current state before responding again.</p>
     }
     @if (error.code !== 'appointment_not_found' && error.code !== 'forbidden') {
-      <button type="button" class="cd-btn cd-btn--secondary" (click)="load()">Check current state</button>
+      <button type="button" class="cd-btn cd-btn--secondary" (click)="load()"><app-icon name="refresh" size="xs" /> Check current state</button>
     }
   </section>
 }
 
 @if (!loading() && !id && !problem()) {
   @if (pending().length === 0) {
-    <section class="cd-empty-state message empty">
-      <h2>No pending appointments</h2>
-      <p>You have no Chief Leader appointment awaiting a response.</p>
+    <section class="cd-empty-state cd-illustrated-state message empty">
+      <app-state-illustration subject="invitation" />
+      <div>
+        <h2>No pending appointments</h2>
+        <p>New invitations will appear here when an event needs your response.</p>
+      </div>
     </section>
   } @else {
-    <ul class="appointment-list">
+    <ul class="appointment-list cd-reveal">
       @for (appointment of pending(); track appointment.id) {
         <li>
           <a class="appointment-card" [routerLink]="['/my-appointments', appointment.id]">
@@ -48,7 +55,7 @@
               <span>{{ appointment.location }}</span>
             </span>
             <time class="cd-tabular" [attr.datetime]="appointment.startDateTime">{{ displayDate(appointment.startDateTime) }}</time>
-            <span aria-hidden="true" class="request-arrow">›</span>
+            <app-icon class="request-arrow cd-link-cue" name="chevron" />
           </a>
         </li>
       }
@@ -57,7 +64,7 @@
 }
 
 @if (!loading() && detail(); as appointment) {
-  <section class="appointment-detail" aria-labelledby="event-title">
+  <section class="appointment-detail cd-reveal" aria-labelledby="event-title">
     <div class="letter-heading">
       <span>Invited <time [attr.datetime]="appointment.appointedAt">{{ invitedOn(appointment.appointedAt) }}</time></span>
       <span class="cd-badge status-label" [class.cd-badge--warning]="appointment.status === 'Pending'" [class.cd-badge--success]="appointment.status === 'Active'" [class.cd-badge--danger]="appointment.status === 'Declined'">
@@ -74,10 +81,10 @@
       <p>Accept to lead this event. It stays in draft until an administrator publishes it.</p>
       <div class="actions">
         <button class="cd-btn cd-btn--primary primary" type="button" (click)="decide('accept')" [disabled]="saving() || uncertain()">
-          {{ pendingDecision() === 'accept' ? 'Accepting…' : 'Accept appointment' }}
+          <app-icon name="check" size="xs" /> {{ pendingDecision() === 'accept' ? 'Accepting…' : 'Accept appointment' }}
         </button>
         <button class="cd-btn cd-btn--secondary secondary" type="button" aria-label="Decline appointment" (click)="decide('decline')" [disabled]="saving() || uncertain()">
-          {{ pendingDecision() === 'decline' ? 'Declining…' : 'Decline' }}
+          <app-icon name="close" size="xs" /> {{ pendingDecision() === 'decline' ? 'Declining…' : 'Decline' }}
         </button>
       </div>
     } @else if (appointment.status === 'Active') {

@@ -8,11 +8,12 @@ import { EventRescheduleService } from '../../data/event-reschedule.service';
 import { RescheduleEventRequest, RescheduleEventResponse } from '../../data/event-reschedule.model';
 import { EventCancellationService } from '../../../event-cancellation/event-cancellation.service';
 import { toApiProblem } from '../../../../core/http/api.interceptor';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-reschedule-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [IconComponent, CommonModule, ReactiveFormsModule],
   templateUrl: './reschedule-dialog.component.html',
   styleUrl: './reschedule-dialog.component.scss',
 })

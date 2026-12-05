@@ -98,7 +98,8 @@ button:disabled { cursor: not-allowed; opacity: var(--cd-opacity-disabled); }
   transition:
     background-color var(--cd-duration-fast) var(--cd-ease-standard),
     border-color var(--cd-duration-fast) var(--cd-ease-standard),
-    color var(--cd-duration-fast) var(--cd-ease-standard);
+    color var(--cd-duration-fast) var(--cd-ease-standard),
+    scale var(--cd-duration-fast) var(--cd-ease-standard);
 }
 
 :where(button[type='submit'], .cd-btn-primary) {
@@ -107,13 +108,14 @@ button:disabled { cursor: not-allowed; opacity: var(--cd-opacity-disabled); }
   color: var(--cd-text-inverse);
 }
 
-:where(button[type='submit']:hover:not(:disabled), .cd-btn-primary:hover:not(:disabled)) {
-  background: var(--cd-action-primary-hover);
-  border-color: var(--cd-action-primary-hover);
-}
-
-:where(button:not([type='submit']):hover:not(:disabled)) {
-  background: var(--cd-bg-subtle);
+@media (hover: hover) {
+  :where(
+    button[type='submit']:hover:not(:disabled, [aria-disabled='true']),
+    .cd-btn-primary:hover:not(:disabled, [aria-disabled='true'])
+  ) {
+    background: var(--cd-action-primary-hover);
+    border-color: var(--cd-action-primary-hover);
+  }
 }
 
 :where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
@@ -126,6 +128,7 @@ button:disabled { cursor: not-allowed; opacity: var(--cd-opacity-disabled); }
   border-radius: var(--cd-radius-control);
   background: var(--cd-field-fill);
   color: var(--cd-text-primary);
+  transition: background-color var(--cd-duration-fast), border-color var(--cd-duration-fast);
 }
 
 :where(input[type='checkbox'], input[type='radio']) {

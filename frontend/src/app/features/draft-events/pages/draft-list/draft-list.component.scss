@@ -13,6 +13,6 @@
 .draft-description { min-inline-size:0; display:grid; gap:.12rem; overflow-wrap:anywhere; }
 .draft-description strong { font:650 clamp(1.12rem,2vw,1.55rem)/1.15 var(--cd-font-display); }
 .draft-description time { font-size:.84rem; font-variant-numeric:tabular-nums; }
-.row-chevron { font:400 1.8rem/1 var(--cd-font-display); color:var(--cd-action-primary); }
+.row-chevron { color:var(--cd-action-primary); }
 .draft-pagination { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-block-start:1.25rem; }
 @media(max-width:40rem) { .draft-card { grid-template-columns:auto minmax(0,1fr) auto; } .draft-card .status { grid-column:2; justify-self:start; } .row-chevron { grid-column:3; grid-row:1; } }

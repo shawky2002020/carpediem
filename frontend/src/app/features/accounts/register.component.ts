@@ -6,10 +6,11 @@ import { finalize, switchMap } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { toApiProblem } from '../../core/http/api.interceptor';
 import { AccountAccessComponent } from '../../pages/account-access.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-register',
-  imports: [AccountAccessComponent, ReactiveFormsModule, RouterLink],
+  imports: [AccountAccessComponent, IconComponent, ReactiveFormsModule, RouterLink],
   template: `
     <app-account-access #access>
       <section class="account-form" aria-labelledby="register-title">
@@ -47,6 +48,7 @@ import { AccountAccessComponent } from '../../pages/account-access.component';
                   [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid || null"
                   [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'register-password-error register-password-hint' : 'register-password-hint'">
                 <button type="button" class="password-toggle" aria-controls="register-password" (click)="access.togglePassword()">
+                  <app-icon [name]="access.passwordVisible() ? 'eyeOff' : 'eye'" size="xs" />
                   {{ access.passwordVisible() ? 'Hide' : 'Show' }}<span class="cd-visually-hidden"> password</span>
                 </button>
               </div>
@@ -59,11 +61,12 @@ import { AccountAccessComponent } from '../../pages/account-access.component';
               <div role="alert" class="cd-alert cd-alert--error"><p>{{ message }}</p></div>
             }
             <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || saving()">
+              <app-icon name="addPerson" size="xs" />
               {{ saving() ? 'Submitting…' : 'Register' }}
             </button>
           </form>
         }
-        <p class="auth-footer">Already have an approved account? <a routerLink="/sign-in">Sign in</a></p>
+        <p class="auth-footer">Already have an approved account? <a routerLink="/sign-in" class="cd-action-link">Sign in <app-icon name="chevron" size="xs" class="cd-link-cue" /></a></p>
       </section>
     </app-account-access>
   `,

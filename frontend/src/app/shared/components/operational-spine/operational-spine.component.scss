@@ -15,5 +15,7 @@
   gap:.18rem .65rem; margin:0; overflow-wrap:anywhere;
 }
 .event-meta { margin-block-start:.35rem; color:var(--cd-text-secondary); font-size:.92rem; }
+.event-venue { display:flex; align-items:flex-start; gap:var(--cd-space-1); min-inline-size:0; }
+.event-meta app-icon { align-self:flex-start; margin-block-start:.15em; color:var(--cd-action-primary); }
 .event-schedule { gap:.22rem; font-variant-numeric:tabular-nums; }
 @media(min-width:48rem) { .event-meta > span + span { border-inline-start:1px solid var(--cd-border-strong); padding-inline-start:.65rem; } }

@@ -3,6 +3,9 @@ header { margin-block-end:2rem; }
 section { container-type:inline-size; padding-block:1.4rem; border-block-start:1px solid var(--cd-border-default); }
 .group, fieldset { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
 .field-grid { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.action-specimens { display:grid; gap:var(--cd-space-3); grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.action-specimens > div { background:var(--cd-bg-surface); border:1px solid var(--cd-border-default); border-radius:var(--cd-radius-panel); padding:var(--cd-space-4); }
+.action-specimens h3 { font:var(--cd-weight-semibold) var(--cd-font-size-sm)/1.4 var(--cd-font-ui); color:var(--cd-text-secondary); margin-block-end:var(--cd-space-2); }
 label { display:block; padding-block:.35rem; }
 fieldset label { display:inline-flex; align-items:center; min-block-size:var(--cd-touch-target-min); }
 fieldset { margin-block:1rem; }

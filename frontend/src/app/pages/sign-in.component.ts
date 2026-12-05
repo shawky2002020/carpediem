@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { SessionService } from '../core/auth/session.service';
 import { AccountAccessComponent } from './account-access.component';
+import { IconComponent } from '../shared/components/icon/icon.component';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [AccountAccessComponent, ReactiveFormsModule, RouterLink],
+  imports: [AccountAccessComponent, IconComponent, ReactiveFormsModule, RouterLink],
   template: `
     <app-account-access #access>
       <section class="account-form" aria-labelledby="sign-in-title">
@@ -30,6 +31,7 @@ import { AccountAccessComponent } from './account-access.component';
                 [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid || null"
                 [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'password-error' : null">
               <button type="button" class="password-toggle" aria-controls="password" (click)="access.togglePassword()">
+                <app-icon [name]="access.passwordVisible() ? 'eyeOff' : 'eye'" size="xs" />
                 {{ access.passwordVisible() ? 'Hide' : 'Show' }}<span class="cd-visually-hidden"> password</span>
               </button>
             </div>
@@ -41,10 +43,11 @@ import { AccountAccessComponent } from './account-access.component';
             <div role="alert" class="cd-alert cd-alert--error"><p>{{ message }}</p></div>
           }
           <button type="submit" class="cd-btn cd-btn--primary" [disabled]="form.invalid || saving()">
+            <app-icon name="enter" size="xs" />
             {{ saving() ? 'Signing in…' : 'Sign in' }}
           </button>
         </form>
-        <p class="auth-footer">Need a Leader account? <a routerLink="/register">Register as a Leader</a></p>
+        <p class="auth-footer">Need a Leader account? <a routerLink="/register" class="cd-action-link">Register as a Leader <app-icon name="chevron" size="xs" class="cd-link-cue" /></a></p>
       </section>
     </app-account-access>
   `,
