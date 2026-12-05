@@ -30,9 +30,10 @@ public sealed class DraftApiTestHarness : IAsyncDisposable
     public static async Task<DraftApiTestHarness> StartAsync(SqlServerFixture sqlServer,
         string role = CarpediemRoles.Admin,
         Action<IServiceCollection>? configureServices = null,
-        IReadOnlyDictionary<string, string?>? additionalConfiguration = null)
+        IReadOnlyDictionary<string, string?>? additionalConfiguration = null,
+        string environmentName = "Testing")
     {
-        var factory = new CarpediemWebApplicationFactory(sqlServer.ConnectionString);
+        var factory = new CarpediemWebApplicationFactory(sqlServer.ConnectionString) { EnvironmentName = environmentName };
         factory.ConfigureServicesForTest = configureServices;
         factory.AdditionalConfiguration = additionalConfiguration;
         var actorId = Guid.NewGuid();

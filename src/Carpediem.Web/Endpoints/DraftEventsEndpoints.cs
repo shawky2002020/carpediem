@@ -170,18 +170,34 @@ public static class DraftEventsEndpoints
             return ApiProblemDetailsService.Problem(context, 401, "unauthenticated", "The session is no longer active.");
         }
 
+        var correlationId = (Guid)context.Items["CorrelationId"]!;
+        // Client-provided lineage is diagnostic only. The normal authorization and write path always apply.
+        var fromProposal = Guid.TryParse(context.Request.Headers["X-Draft-Proposal"], out var proposalId) &&
+            proposalId != Guid.Empty && proposalId == correlationId;
+        var copilotLogger = fromProposal ? context.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger(DraftCopilotTelemetry.SourceName) : null;
+        if (copilotLogger is not null)
+        {
+            using var approval = DraftCopilotTelemetry.Source.StartActivity("draft.approval");
+            approval?.SetTag("carpediem.correlation_id", correlationId);
+            DraftCopilotTelemetry.Submission(copilotLogger, "explicit_submit", "received", correlationId);
+        }
+        using var execution = fromProposal ? DraftCopilotTelemetry.Source.StartActivity("draft.execute") : null;
+        execution?.SetTag("carpediem.correlation_id", correlationId);
+        var outcome = "failed";
         try
         {
-            var correlationId = (Guid)context.Items["CorrelationId"]!;
             var created = await handler.HandleAsync(input, actorUserId, requestToken, correlationId,
                 cancellationToken);
             var response = ToResponse(created.Draft, created.Start, created.End);
             if (created.IsReplay)
             {
+                outcome = "replayed";
                 context.Response.Headers["Idempotent-Replay"] = "true";
                 return Results.Ok(response);
             }
 
+            outcome = "created";
             return Results.Created($"/api/events/drafts/{created.Draft.Id}", response);
         }
         catch (DraftValidationException error)
@@ -204,6 +220,12 @@ public static class DraftEventsEndpoints
         catch (UnauthorizedAccessException)
         {
             return ApiProblemDetailsService.Problem(context, 403, "forbidden", "Draft Event access is denied.");
+        }
+        finally
+        {
+            execution?.SetTag("carpediem.execution.outcome", outcome);
+            if (copilotLogger is not null)
+                DraftCopilotTelemetry.Submission(copilotLogger, "execution", outcome, correlationId);
         }
     }
 
